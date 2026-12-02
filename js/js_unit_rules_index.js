@@ -76,6 +76,7 @@ import {
   canUseStrikeSpecial,
   executeStrikeSpecial,
   onStrikeTurnEnd,
+  onStrikeTurnStart,
   onStrikeBeforeSlot,
   onStrikeEnemyBeforeSlot,
   onStrikeAfterSlotResolved,
@@ -314,6 +315,7 @@ import {
   onCpuStrikeAfterSlotResolved,
   onCpuStrikeActionResolved,
   onCpuStrikeTurnEnd,
+  onCpuStrikeTurnStart,
   modifyCpuStrikeTakenDamage,
   modifyCpuStrikeEvadeAttempt,
   getCpuStrikeExtraWeaponResult
@@ -747,6 +749,7 @@ v2_gundam: {
     canUseSpecial: canUseStrikeSpecial,
     executeSpecial: executeStrikeSpecial,
     onTurnEnd: onStrikeTurnEnd,
+  onTurnStart: onStrikeTurnStart,
     onBeforeSlot: onStrikeBeforeSlot,
     onEnemyBeforeSlot: onStrikeEnemyBeforeSlot,
     onAfterSlotResolved: onStrikeAfterSlotResolved,
@@ -924,6 +927,7 @@ cpu_strike_gundam: {
   onAfterSlotResolved: onCpuStrikeAfterSlotResolved,
   onActionResolved: onCpuStrikeActionResolved,
   onTurnEnd: onCpuStrikeTurnEnd,
+  onTurnStart: onCpuStrikeTurnStart,
   modifyTakenDamage: modifyCpuStrikeTakenDamage,
   modifyEvadeAttempt: modifyCpuStrikeEvadeAttempt,
   getExtraWeaponResult: getCpuStrikeExtraWeaponResult

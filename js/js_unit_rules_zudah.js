@@ -1,7 +1,6 @@
 import {
   normalizeEvadeCapState,
-  reduceEvade,
-  doubleEvadeRedCap
+  reduceEvade
 } from "./js_unit_runtime.js";
 
 function ensureZudahState(state) {
@@ -179,17 +178,29 @@ function setRuleBaseActionCount(state, amount, context = {}) {
   return true;
 }
 
+function doubleZudahAccelCap(unit) {
+  if (!unit) return;
+  normalizeEvadeCapState(unit);
+  if (!Number.isFinite(unit.zudahAccelOriginalMax)) unit.zudahAccelOriginalMax = unit.evadeMax;
+  const limit = Math.min(25, Number(unit.overEvadeAbsoluteMax ?? 25));
+  unit.evadeMax = Math.min(limit, Number(unit.evadeMax || 0) * 2);
+  unit.evade = Math.min(limit, Number(unit.evade || 0) * 2);
+  unit.overEvadeCap = Math.min(limit, Math.max(unit.evadeMax, Number(unit.overEvadeCap || 0) * 2));
+  unit.evadeRedCap = unit.overEvadeCap;
+  normalizeEvadeCapState(unit);
+}
+
 function setZudahAccelEvadeDouble(state, context = {}) {
   const adapter = getAdapter(context);
   const ownerPlayer = getOwnerPlayer(context);
 
   if (adapter?.applyToUnifiedPartners && ownerPlayer && adapter.applyToUnifiedPartners(ownerPlayer, unit => {
-    doubleEvadeRedCap(unit);
+    doubleZudahAccelCap(unit);
   })) {
     return true;
   }
 
-  doubleEvadeRedCap(state);
+  doubleZudahAccelCap(state);
   return true;
 }
 
@@ -200,7 +211,9 @@ function consumeZudahEvadeKeepCap(state, amount, context = {}) {
 function resetSingleZudahAccelEvadeCap(unit) {
   if (!unit) return;
 
-  const baseMax = Math.max(0, Number(unit.evadeMax || 0));
+  const baseMax = Math.max(0, Number(unit.zudahAccelOriginalMax ?? unit.evadeMax ?? 0));
+  unit.evadeMax = baseMax;
+  delete unit.zudahAccelOriginalMax;
 
   unit.overEvadeMode = false;
   unit.overEvadeCap = baseMax;
@@ -215,7 +228,7 @@ function resetSingleZudahAccelEvadeCap(unit) {
   normalizeEvadeCapState(unit);
 }
 
-function resetZudahAccelEvadeCap(state, context = {}) {
+export function resetZudahAccelEvadeCap(state, context = {}) {
   const adapter = getAdapter(context);
   const ownerPlayer = getOwnerPlayer(context);
 

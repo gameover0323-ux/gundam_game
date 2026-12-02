@@ -1,5 +1,6 @@
 import {
   getZudahDerivedState,
+  resetZudahAccelEvadeCap,
   onZudahTurnEnd,
   onZudahBeforeSlot,
   onZudahEnemyBeforeSlot,
@@ -60,7 +61,7 @@ function heal(state, amount) {
   state.hp = Math.min(Number(state.maxHp || state.hp || 0), Number(state.hp || 0) + amount);
 }
 
-function cpuEngineCut(state, messages) {
+function cpuEngineCut(state, messages, context = {}) {
   if (Number(state.zudahAccelStack || 0) < 2) return;
   if (!chance(0.7)) return;
 
@@ -71,6 +72,7 @@ function cpuEngineCut(state, messages) {
   state.baseActionCount = 1;
   state.actionCount = Math.min(getActionCount(state), 1);
   heal(state, healAmount);
+  resetZudahAccelEvadeCap(state, context);
 
   addLog(messages, `CPUヅダ：エンジンカット HP${healAmount}回復`);
 }
@@ -126,7 +128,7 @@ export function onCpuZudahBeforeSlot(state, rolledSlotNumber, context = {}) {
 
   if (!state.cpuZudahTurnStartHandled) {
     state.cpuZudahTurnStartHandled = true;
-    cpuEngineCut(state, messages);
+    cpuEngineCut(state, messages, context);
     cpuAssaultSlotBoost(state, messages);
     cpuFeintIfNeeded(state, messages);
   }

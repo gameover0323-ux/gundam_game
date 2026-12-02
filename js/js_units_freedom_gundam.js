@@ -19,7 +19,7 @@ export const freedom_gundam = {
       },
       specials: [
         { name: "シールド", effectType: "freedom_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
-        { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
+        { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、30％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
         { name: "バレルロール", effectType: "freedom_barrel_roll", timing: "self", desc: "所持回避数が6以上の時、所持回避数を6消費してもう一度行動出来る。", actionType: "instant" }
       ]
     },
@@ -39,7 +39,7 @@ export const freedom_gundam = {
       },
       specials: [
         { name: "シールド", effectType: "freedom_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
-        { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
+        { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、30％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
         { name: "バレルロール", effectType: "freedom_barrel_roll", timing: "self", desc: "所持回避数が6以上の時、所持回避数を6消費してもう一度行動出来る。", actionType: "instant" },
         { name: "S.E.E.D.追撃", effectType: "freedom_seed_chase", timing: "self", desc: "S.E.E.D.残りターンを1消費して行動回数を1追加する。", actionType: "instant" },
         { name: "覚醒キャンセル", effectType: "freedom_seed_cancel", timing: "self", desc: "残り覚醒ターンが2ターン以上の時、覚醒を中断して回避数値を倍加する。超過分は赤上限になる。", actionType: "instant" }

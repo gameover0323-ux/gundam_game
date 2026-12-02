@@ -6,6 +6,7 @@ import {
   getStrikeDerivedState,
   executeStrikeSpecial,
   onStrikeTurnEnd,
+  onStrikeTurnStart,
   onStrikeBeforeSlot,
   onStrikeEnemyBeforeSlot,
   onStrikeAfterSlotResolved,
@@ -281,6 +282,7 @@ export function onCpuStrikeBeforeSlot(state, rolledSlotNumber, context = {}) {
     message: null
   };
 
+  if (baseResult.cancelSlot) return baseResult;
   if (baseResult.message) messages.push(baseResult.message);
   redraw = baseResult.redraw || redraw;
 
@@ -313,16 +315,6 @@ export function onCpuStrikeBeforeSlot(state, rolledSlotNumber, context = {}) {
       messages.push("ソード特性：覚醒。以後ソードストライクから換装しない");
       redraw = true;
     }
-  }
-
-  if (state.formId === "launcher" && state.cpuStrikeLauncherRecoilTurns > 0) {
-    state.cpuStrikeLauncherRecoilTurns -= 1;
-
-    return {
-      redraw: true,
-      message: "ランチャー特性：アグニ反動でこのターン行動不能",
-      cancelSlot: true
-    };
   }
 
   if (state.formId === "launcher" && rolledSlotNumber === 6) {
@@ -439,8 +431,7 @@ export function getCpuStrikeExtraWeaponResult(state, context = {}) {
 
     if (enemy && getEnemyRuleEvade(context) <= 0 && getRuleEvade(state, context) >= 2 && Math.random() < 0.5) {
       consumeRuleEvade(state, 2, context);
-      state.cpuStrikeLauncherRecoilTurns = 1;
-      state.cpuStrikeLauncherDamageVulnerable = true;
+      state.strikeLauncherDamageVulnerable = true;
       state.strikeLauncherRecoilTurns = Math.max(1, Number(state.strikeLauncherRecoilTurns || 0));
 
       total.appendAttacks.push(...createAttack(200, 1, {
@@ -468,6 +459,11 @@ export function getCpuStrikeExtraWeaponResult(state, context = {}) {
   }
 
   return total;
+}
+
+export function onCpuStrikeTurnStart(state, context = {}) {
+  ensureCpuStrikeState(state);
+  return onStrikeTurnStart(state, context);
 }
 
 export function onCpuStrikeTurnEnd(state, context = {}) {

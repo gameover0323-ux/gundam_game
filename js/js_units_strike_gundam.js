@@ -59,7 +59,7 @@ export const strike_gundam = {
       ownedSlotOrder: ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6"],
       slots: {
         slot1: { label: "回避 2回", desc: "回避2回", effect: { type: "evade", amount: 2 } },
-        slot2: { label: "ﾏｲﾀﾞｽﾒｯｻｰ 30ダメージ", desc: "30ダメージ×2回。射撃、ビーム", effect: { type: "attack", damage: 30, count: 2, attackType: "shoot", beam: true } },
+        slot2: { label: "ﾏｲﾀﾞｽﾒｯｻｰ 30ダメージ×2回", desc: "30ダメージ×2回。射撃、ビーム", effect: { type: "attack", damage: 30, count: 2, attackType: "shoot", beam: true } },
         slot3: { label: "回復 40", desc: "40回復", effect: { type: "heal", amount: 40 } },
         slot4: { label: "アンカー捕縛 10ダメージ", desc: "10ダメージ。命中時相手ターンスキップ。格闘", effect: { type: "attack", damage: 10, count: 1, attackType: "melee" } },
         slot5: { label: "対艦刀ｼｭﾍﾞﾙﾄ・ｹﾞﾍﾞｰﾙ 100ダメージ", desc: "100ダメージ。格闘", effect: { type: "attack", damage: 100, count: 1, attackType: "melee" } },

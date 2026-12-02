@@ -26,6 +26,7 @@ function ensureStrikeState(state) {
   if (typeof state.strikeSwordAwakened !== "boolean") state.strikeSwordAwakened = false;
   if (typeof state.strikePackLocked !== "boolean") state.strikePackLocked = false;
   if (typeof state.strikeLauncherRecoilTurns !== "number") state.strikeLauncherRecoilTurns = 0;
+  if (typeof state.strikeRecoilRestThisTurn !== "boolean") state.strikeRecoilRestThisTurn = false;
   if (typeof state.strikeLauncherDamageVulnerable !== "boolean") state.strikeLauncherDamageVulnerable = false;
   if (typeof state.strikeAgniOutputUsedThisAction !== "boolean") state.strikeAgniOutputUsedThisAction = false;
   if (typeof state.strikePackCooldownArmed !== "boolean") state.strikePackCooldownArmed = true;
@@ -286,6 +287,7 @@ export function getStrikeDerivedState(state) {
     result.status.push(`PS装甲: ${state.strikePsArmor}/300`);
   }
 
+  if (state.strikeRecoilRestThisTurn) result.status.push("ランチャー反動：このターン行動不能");
   if (state.strikePackLocked) {
     result.status.push("ストライカーパック換装: 永続封印");
   } else if (state.strikePackCooldown > 0) {
@@ -375,6 +377,8 @@ export function canUseStrikeSpecial(state, specialKey, context = {}) {
       message: "特殊行動データが見つからない"
     };
   }
+
+  if (state.strikeRecoilRestThisTurn && special.timing !== "reaction") return { allowed: false, message: "ランチャー反動：行動不能" };
 
   if (special.effectType === "trait_ps_armor") {
     return {
@@ -640,8 +644,20 @@ if (special.effectType === "agni_output_unlock") {
   };
 }
 
+export function onStrikeTurnStart(state) {
+  ensureStrikeState(state);
+  state.strikeRecoilRestThisTurn = state.strikeLauncherRecoilTurns > 0;
+  if (state.strikeRecoilRestThisTurn) {
+    state.strikeLauncherRecoilTurns--;
+    state.actionCount = 0;
+    return { redraw: true, message: "ランチャー反動：このターン行動不能" };
+  }
+  return { redraw: false, message: null };
+}
+
 export function onStrikeTurnEnd(state, context = {}) {
   ensureStrikeState(state);
+  state.strikeRecoilRestThisTurn = false;
 
   let redraw = false;
 
@@ -674,25 +690,15 @@ export function onStrikeBeforeSlot(state, rolledSlotNumber, context = {}) {
   state.strikeAgniOutputUsedThisAction = false;
   state.strikeAnchorSureHitActiveThisAction = state.strikeAnchorSureHitNext;
 
-  const isAgniFullChargeSlot7 =
-    context.isForcedSlotAction === true &&
-    context.slotKey === "slot7" &&
-    context.slot?.label?.includes("アグニ(フルチャージ)");
-
-  if (state.strikeLauncherRecoilTurns > 0 && !isAgniFullChargeSlot7) {
-    state.strikeLauncherRecoilTurns -= 1;
-    consumeRuleAction(state, 1, context);
-
-    return {
-      redraw: true,
-      message: "ランチャー反動: 行動権-1。この行動は実行できない。",
-      cancelSlot: true
-    };
+  if (state.strikeRecoilRestThisTurn) {
+    return { redraw: true, cancelSlot: true, message: "ランチャー反動：行動不能" };
   }
-
+  markStrikeActivity(state);
   return {
     redraw: false,
-    message: null
+    message: null,
+    modifySlot: slot => getSeedEffect(state) || state.strikeSwordAwakened && state.strikeAnchorSureHitNext
+      ? applySeedToSlot(slot) : slot
   };
 }
 
@@ -811,7 +817,7 @@ export function modifyStrikeTakenDamage(defender, attacker, attack, damage) {
   let finalDamage = damage;
   const messages = [];
 
-  if (defender.strikeShieldActive) {
+  if (defender.strikeShieldActive && !attack?.ignoreReduction && !attack?.ignoreDefense) {
     finalDamage = Math.ceil(finalDamage / 2);
     messages.push("シールド: ダメージ半減");
   }
@@ -821,7 +827,7 @@ export function modifyStrikeTakenDamage(defender, attacker, attack, damage) {
     messages.push("ランチャー反動: 被ダメージ1.5倍");
   }
 
-  const psTarget = !attack?.beam && !attack?.ignoreReduction;
+  const psTarget = !attack?.beam && !attack?.ignoreReduction && !attack?.ignoreDefense;
 
   if (!defender.strikePsArmorBroken && defender.strikePsArmor > 0 && psTarget) {
     const rawForArmor = finalDamage;
@@ -857,7 +863,7 @@ export function modifyStrikeEvadeAttempt(defender, attacker, attack, context = {
 
   const defenderEvade = getRuleEvade(defender, {
     ...context,
-    ownerPlayer: context.enemyPlayer || context.defenderPlayer
+    ownerPlayer: context.defenderPlayer || context.ownerPlayer
   });
 
   if (attack?.cannotEvade) {

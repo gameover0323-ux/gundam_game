@@ -26,8 +26,8 @@ export const zudah = {
           effect: { type: "evade", amount: 1 }
         },
         slot4: {
-          label: "対艦砲 50ダメージ",
-          desc: "50ダメージ。射撃",
+          label: "対艦砲 60ダメージ",
+          desc: "60ダメージ。射撃",
           effect: { type: "attack", attackType: "shoot", damage: 60, count: 1 }
         },
         slot5: {
