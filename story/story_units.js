@@ -58,46 +58,36 @@ function buildSaveWithLabOverride(unitId) {
   };
 }
 
-function renameUnitEverywhere(unit, name) {
-  const next = clone(unit);
-  next.name = name;
-
-  Object.values(next.forms || {}).forEach(form => {
-    form.name = name;
-  });
-
-  return next;
-}
-
-function buildLiberalBaseUnit(save) {
-  const proto = buildProtoCreateGundamUnit(save);
-  proto.id = "create_gundam_liberal";
-  proto.name = save.liberal?.customName || "クリエイトガンダムリベラル";
-
-  Object.values(proto.forms || {}).forEach(form => {
-    form.name = proto.name;
-  });
-
-  return proto;
-}
-
-function buildLiberalGaUnit(save) {
+export function buildStoryLiberalUnit(save) {
   const activeGaUnitId = save.liberal?.activeGaUnitId || "none";
-  const playableUnit = GA_CPU_TO_PLAYABLE_UNIT_MAP[activeGaUnitId];
-
-  if (!playableUnit) {
-    return buildLiberalBaseUnit(save);
-  }
-
-  const unit = renameUnitEverywhere(
-    playableUnit,
-    save.liberal?.customName || "クリエイトガンダムリベラル"
-  );
-
-  unit.id = playableUnit.id;
+  const playableUnit = save.liberal?.gaUnits?.[activeGaUnitId]?.unlocked === true
+    ? GA_CPU_TO_PLAYABLE_UNIT_MAP[activeGaUnitId] : null;
+  const unit = clone(playableUnit || buildProtoCreateGundamUnit(save));
+  const name = String(save.liberal?.customName || save.liberal?.name || "").trim() || "クリエイトガンダムリベラル";
+  unit.id = "create_gundam_liberal";
+  unit.rulesUnitId = playableUnit?.id || "create_gundam_liberal";
+  unit.battleRecordId = unit.id;
+  unit.name = name;
   unit.storyLiberal = true;
-  unit.storyLiberalGaSourceUnitId = activeGaUnitId;
+  unit.isCreateGundamLiberal = true;
+  if (playableUnit) unit.storyLiberalGaSourceUnitId = activeGaUnitId;
 
+  // Names are display data only. All effect IDs, slots, forms and rules remain those of the preset.
+  const labels = save.liberal?.customLabels || {};
+  for (const form of Object.values(unit.forms || {})) {
+    form.name = name;
+    for (const [key, label] of Object.entries(labels.slot || {})) {
+      const value = String(label || "").trim();
+      if (value && form.slots?.[key]) form.slots[key].label = value;
+    }
+    for (const special of form.specials || []) {
+      let value = "";
+      if (special.effectType === "story_equipment_1") value = labels.equipment?.equipment1;
+      if (special.effectType === "story_equipment_2") value = labels.equipment?.equipment2;
+      if (special.effectType === "story_create_skill") value = labels.skill?.skill;
+      if (String(value || "").trim()) special.name = String(value).trim();
+    }
+  }
   return unit;
 }
 
@@ -126,7 +116,7 @@ export function getStoryCreateUnit(unitId) {
 
   if (unitId === "create_gundam_liberal") {
     if (save.liberal?.unlocked !== true) return null;
-    return buildLiberalGaUnit(save);
+    return buildStoryLiberalUnit(save);
   }
 
   return null;

@@ -144,9 +144,7 @@ function canReloadFollowUp(state, slotKey) {
 }
 
 function makeAttackFromEffect(slot, effect, sourceLabel = slot.label) {
-  return createAttack({
-    damage: Number(effect.damage || 0),
-    count: Math.max(1, Number(effect.count || 1)),
+  return createAttack(Number(effect.damage || 0), Math.max(1, Number(effect.count || 1)), {
     type: effect.attackType || "shoot",
     beam: effect.beam === true,
     ignoreReduction: effect.ignoreReduction === true,
@@ -186,7 +184,7 @@ export function getProtoCreateDerivedState(state) {
     });
   }
 
-  if (String(Object.values(state.specials || {}).map(s => s?.name || "").join(" ")).includes("破壊者")) {
+  if (Object.values(state.specials || {}).some(s => s?.storyOptionId === "create_skill_destroyer")) {
     result.status.push({
       text: `破壊者:${state.storyDestroyerUses}`,
       color: state.storyDestroyerUses > 0 ? "#ff6666" : "#777777",
@@ -271,7 +269,7 @@ export function canUseProtoCreateSpecial(state, specialKey, context = {}) {
     const dropSpecialResult = canUseStoryDropSpecial(state, special);
     if (dropSpecialResult) return dropSpecialResult;
 
-    if (!String(special.name || "").includes("シールド")) {
+    if (special.storyOptionId !== "shield") {
       return { allowed: false, message: "装備品がありません" };
     }
 
@@ -285,16 +283,15 @@ if (special.effectType === "story_create_skill") {
   const dropSpecialResult = canUseStoryDropSpecial(state, special);
   if (dropSpecialResult) return dropSpecialResult;
 
-  const name = String(special.name || "");
 
-  if (name.includes("ラウンドフォース")) {
+  if (special.storyOptionId === "round_force") {
       return {
         allowed: state.storyRoundForceCooldown <= 0,
         message: state.storyRoundForceCooldown <= 0 ? null : `ラウンドフォース再使用まで${state.storyRoundForceCooldown}ターン`
       };
     }
 
-    if (name.includes("破壊者")) {
+    if (special.storyOptionId === "create_skill_destroyer") {
       return {
         allowed: state.storyDestroyerUses > 0,
         message: state.storyDestroyerUses > 0 ? null : "破壊者の使用回数がありません"
@@ -372,7 +369,7 @@ export function executeProtoCreateSpecial(state, specialKey, context = {}) {
 const dropSpecialResult = executeStoryDropSpecial(state, special, context);
     if (dropSpecialResult) return dropSpecialResult;
 
-    if (!String(special.name || "").includes("シールド")) {
+    if (special.storyOptionId !== "shield") {
       return { handled: true, redraw: false, message: "装備品がありません" };
     }
 
@@ -393,9 +390,8 @@ const dropSpecialResult = executeStoryDropSpecial(state, special, context);
   const dropSpecialResult = executeStoryDropSpecial(state, special, context);
   if (dropSpecialResult) return dropSpecialResult;
 
-  const name = String(special.name || "");
 
-    if (name.includes("ラウンドフォース")) {
+    if (special.storyOptionId === "round_force") {
       if (state.storyRoundForceCooldown > 0) {
         return { handled: true, redraw: false, message: `ラウンドフォース再使用まで${state.storyRoundForceCooldown}ターン` };
       }
@@ -410,7 +406,7 @@ const dropSpecialResult = executeStoryDropSpecial(state, special, context);
       };
     }
 
-    if (name.includes("破壊者")) {
+    if (special.storyOptionId === "create_skill_destroyer") {
       if (state.storyDestroyerUses <= 0) {
         return { handled: true, redraw: false, message: "破壊者の使用回数がありません" };
       }

@@ -95,7 +95,8 @@ function buildSpecials(lab) {
   {
   name: `装備品1 ${equipment1?.label || "なし"}`,
   effectType: "story_equipment_1",
-  timing: String(equipment1?.label || "").includes("シールド")
+  storyOptionId: equipment1?.id || "none",
+  timing: equipment1?.data?.kind === "shield"
     ? "reaction"
     : "self",
   actionType:
@@ -107,7 +108,8 @@ function buildSpecials(lab) {
 {
   name: `装備品2 ${equipment2?.label || "なし"}`,
   effectType: "story_equipment_2",
-  timing: String(equipment2?.label || "").includes("シールド")
+  storyOptionId: equipment2?.id || "none",
+  timing: equipment2?.data?.kind === "shield"
     ? "reaction"
     : "self",
   actionType:
@@ -126,6 +128,7 @@ function buildSpecials(lab) {
    {
   name: `クリエイトスキル ${skill?.label || "なし"}`,
   effectType: "story_create_skill",
+  storyOptionId: skill?.id || "none",
   timing: skill?.data?.autoTrigger === "turn_end" ? "auto" : "self",
   actionType: skill?.id === "none" || skill?.data?.autoTrigger === "turn_end" ? "auto" : "instant",
   desc: skill?.detail || "クリエイトスキルは未装備。"

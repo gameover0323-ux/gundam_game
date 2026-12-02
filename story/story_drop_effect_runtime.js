@@ -38,8 +38,7 @@ function damageSelf(state, amount) {
 
 function isGundamNtSense(option) {
   const data = option?.data || {};
-  const label = String(option?.label || "");
-  return data.effectId === "story_gundam_nt_prediction" || label.includes("ニュータイプ感性");
+  return data.effectId === "story_gundam_nt_prediction";
 }
 
 function getEquippedDropOptions(state) {
@@ -69,19 +68,17 @@ function getEquippedDropOptions(state) {
     if (option?.data) result.push({ kind: "skill", key: "skill", option });
   }
 
-  const specials = Object.values(state?.specials || {});
-  specials.forEach(special => {
-    const name = String(special?.name || "");
-
-    ["skill", "equipment"].forEach(kind => {
-      collectStoryDropOptions(kind).forEach(option => {
-        if (!option?.label) return;
-        if (!name.includes(option.label)) return;
-        if (result.some(item => item.option?.id === option.id)) return;
-        result.push({ kind, key: special.effectType || kind, option });
-      });
-    });
-  });
+  for (const special of Object.values(state?.specials || {})) {
+    const optionId = special?.storyOptionId;
+    if (!optionId || optionId === "none") continue;
+    const kind = special.effectType === "story_create_skill" ? "skill"
+      : ["story_equipment_1", "story_equipment_2"].includes(special.effectType) ? "equipment" : null;
+    if (!kind) continue;
+    const option = collectStoryDropOptions(kind).find(candidate => candidate.id === optionId);
+    if (option && !result.some(item => item.option?.id === option.id)) {
+      result.push({ kind, key: special.effectType, option });
+    }
+  }
 
   return result;
 }
@@ -148,8 +145,7 @@ export function getStoryDropDerivedStatus(state) {
 }
 
 export function canUseStoryDropSpecial(state, special) {
-  const name = String(special?.name || "");
-  const matched = getEquippedStoryDropEffects(state).find(({ option }) => option?.label && name.includes(option.label));
+  const matched = getEquippedStoryDropEffects(state).find(({ option }) => option?.id === special?.storyOptionId);
   if (!matched) return null;
 
   const data = matched.option?.data || {};
@@ -243,8 +239,7 @@ function createDeathArmyArtsResult(state) {
 }
 
 export function executeStoryDropSpecial(state, special, context = {}) {
-  const name = String(special?.name || "");
-  const matched = getEquippedStoryDropEffects(state).find(({ option }) => option?.label && name.includes(option.label));
+  const matched = getEquippedStoryDropEffects(state).find(({ option }) => option?.id === special?.storyOptionId);
   if (!matched) return null;
 
   const data = matched.option?.data || {};
