@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import { setForm, getStateEffect, setStateEffect, clearStateEffect } from "./js_unit_runtime.js";
 
 function getAdapter(context) {
@@ -32,69 +33,11 @@ function zeroEnemyRuleEvade(defender, context = {}) {
     return adapter.zeroEvade(enemyPlayer, defender);
   }
 
-  if (defender) defender.evade = 0;
+  if (defender) reduceEvade(defender, defender.evade);
   return true;
 }
 
-function clearOverEvadeState(state) {
-  state.overEvadeMode = false;
-  state.overEvadeCap = state.evadeMax;
-  state.overEvadeBaseMax = state.evadeMax;
-  state.overEvadeAbsoluteMax = 12;
-}
-
-function refreshOverEvadeStateForCurrentForm(state, options = {}) {
-  state.overEvadeAbsoluteMax = 12;
-
-  const preserveWrOrigin =
-    options.preserveWrOrigin === true ||
-    (
-      state.overEvadeMode === true &&
-      typeof state.overEvadeBaseMax === "number" &&
-      state.overEvadeBaseMax >= 12
-    );
-
-  if (state.formId === "wr") {
-    if (state.evade > state.evadeMax) {
-      state.overEvadeMode = true;
-      state.overEvadeCap = Math.min(state.evade, 12);
-      state.overEvadeBaseMax = 12;
-      return;
-    }
-
-    clearOverEvadeState(state);
-    state.overEvadeBaseMax = 12;
-    return;
-  }
-
-  if (state.evade > state.evadeMax) {
-    state.overEvadeMode = true;
-    state.overEvadeCap = Math.min(state.evade, 12);
-    state.overEvadeBaseMax = preserveWrOrigin ? 12 : state.evadeMax;
-    return;
-  }
-
-  clearOverEvadeState(state);
-}
-
 function activateBiosensor(state) {
-  const prevEvade = state.evade;
-  const prevEvadeMax = state.evadeMax;
-  const prevOverEvadeMode = state.overEvadeMode === true;
-  const prevOverEvadeCap = typeof state.overEvadeCap === "number" ? state.overEvadeCap : prevEvadeMax;
-  const prevOverEvadeBaseMax = typeof state.overEvadeBaseMax === "number" ? state.overEvadeBaseMax : prevEvadeMax;
-
-  let carryCap;
-  let carryBaseMax;
-
-  if (prevOverEvadeMode) {
-    carryCap = prevOverEvadeCap;
-    carryBaseMax = prevOverEvadeBaseMax;
-  } else {
-    carryCap = Math.min(prevEvade, prevEvadeMax);
-    carryBaseMax = prevEvadeMax;
-  }
-
   const changed = setForm(state, "bio", {
     preserveHp: true,
     preserveEvade: true
@@ -113,16 +56,6 @@ function activateBiosensor(state) {
   state.z_bioSlot3Ex = false;
   state.z_usedBio3ExThisAction = false;
 
-  if (carryCap > state.evadeMax) {
-    state.evade = Math.min(prevEvade, carryCap);
-    state.overEvadeMode = true;
-    state.overEvadeCap = carryCap;
-    state.overEvadeBaseMax = carryBaseMax;
-  } else {
-    state.evade = Math.min(prevEvade, state.evadeMax);
-    clearOverEvadeState(state);
-  }
-
   return true;
 }
 
@@ -138,7 +71,6 @@ function endBiosensor(state) {
 
   state.z_bioSlot3Ex = false;
   state.z_usedBio3ExThisAction = false;
-  refreshOverEvadeStateForCurrentForm(state);
 
   return true;
 }
@@ -307,10 +239,6 @@ export function executeZGundamSpecial(state, specialKey, context = {}) {
       };
     }
 
-    refreshOverEvadeStateForCurrentForm(state, {
-      preserveWrOrigin: true
-    });
-
     return {
       handled: true,
       redraw: true,
@@ -319,11 +247,6 @@ export function executeZGundamSpecial(state, specialKey, context = {}) {
   }
 
   if (special.effectType === "transform_ms") {
-    const preserveWrOrigin =
-      state.formId === "wr" &&
-      typeof state.evade === "number" &&
-      state.evade > 5;
-
     const changed = setForm(state, "ms", {
       preserveHp: true,
       preserveEvade: true
@@ -336,10 +259,6 @@ export function executeZGundamSpecial(state, specialKey, context = {}) {
         message: "Zガンダムへの変形に失敗"
       };
     }
-
-    refreshOverEvadeStateForCurrentForm(state, {
-      preserveWrOrigin
-    });
 
     return {
       handled: true,

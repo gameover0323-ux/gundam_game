@@ -1,3 +1,4 @@
+import { addEvade, reduceEvade } from "./js_evade_stock.js";
 import {
   setForm,
   setStateEffect,
@@ -39,7 +40,7 @@ function consumeRuleEvade(state, amount, context = {}) {
     return adapter.consumeEvade(ownerPlayer, state, amount);
   }
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -181,11 +182,6 @@ export function canUseFreedomSpecial(state, specialKey, context = {}) {
   const evade = getRuleEvade(state, context);
   const seed = getSeedEffect(state);
 
-  if (special.effectType === "freedom_shield") {
-    const allowed = Number(state.shieldCount || 0) > 0;
-    return { allowed, message: allowed ? null : "シールド残数がありません" };
-  }
-
   if (special.effectType === "freedom_halberd") {
     const allowed = evade >= Number(state.evadeMax || 0) && state.freedomHalberdUsedThisTurn !== true;
     return { allowed, message: allowed ? null : "条件未達" };
@@ -221,17 +217,6 @@ export function executeFreedomSpecial(state, specialKey, context = {}) {
   const special = state.specials?.[specialKey];
   if (!special) {
     return { handled: true, redraw: false, message: "特殊行動データが見つかりません" };
-  }
-
-  if (special.effectType === "freedom_shield") {
-    if (Number(state.shieldCount || 0) <= 0) {
-      return { handled: true, redraw: true, message: "シールド残数がありません" };
-    }
-
-    state.shieldCount = Math.max(0, Number(state.shieldCount || 0) - 1);
-    state.shieldActive = true;
-
-    return { handled: true, redraw: true, message: "シールド発動：このターンの被ダメージを半減" };
   }
 
   if (special.effectType === "freedom_halberd") {
@@ -348,7 +333,7 @@ export function onFreedomActionResolved(attacker, defender, context = {}) {
   ensureFreedomState(attacker);
 
   if (Number(context.slotNumber || 0) === 6 && context.resolveResult?.kind === "attack") {
-    attacker.evade = Math.max(0, Number(attacker.evade || 0)) + 1;
+    addEvade(attacker, 1);
     return { redraw: true, message: "クスィフィアス：回避+1" };
   }
 
@@ -362,13 +347,6 @@ export function onFreedomDamaged(defender, attacker, context = {}) {
 
 export function modifyFreedomTakenDamage(defender, attacker, attack, damage, context = {}) {
   ensureFreedomState(defender);
-
-  if (defender.shieldActive && !attack?.ignoreReduction) {
-    return {
-      damage: Math.floor(Number(damage || 0) / 2),
-      message: "シールド：ダメージ半減"
-    };
-  }
 
   return { damage, message: null };
 }

@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import {
   setForm,
   doubleEvadeRedCap,
@@ -38,37 +39,6 @@ function getRuleEvade(state, context = {}) {
   return Math.max(0, Number(state?.evade || 0));
 }
 
-function getAerialConsumeFloor(state) {
-  return state?.formId === "score_six" || Number(state?.aerialScoreSixTurns || 0) > 0 ? 10 : 8;
-}
-
-function clampAerialRedCapAfterConsume(state) {
-  if (!state) return;
-
-  normalizeEvadeCapState(state);
-
-  const floor = Math.max(0, getAerialConsumeFloor(state));
-  const current = Math.max(0, Number(state.evade || 0));
-  const absoluteMax = Math.max(0, Number(state.overEvadeAbsoluteMax || state.evadeGoldCap || 50));
-  const currentCap = Math.max(
-    floor,
-    Number(state.overEvadeCap || floor),
-    Number(state.evadeRedCap || floor)
-  );
-
-  const nextCap = Math.min(
-    Math.max(floor, current),
-    currentCap,
-    absoluteMax
-  );
-
-  state.overEvadeCap = nextCap;
-  state.evadeRedCap = nextCap;
-  state.overEvadeMode = nextCap > Number(state.evadeMax || 0);
-
-  normalizeEvadeCapState(state);
-}
-
 function consumeRuleEvade(state, amount, context = {}) {
   const cost = Math.max(0, Math.floor(Number(amount || 0)));
   if (cost <= 0) return true;
@@ -77,15 +47,12 @@ function consumeRuleEvade(state, amount, context = {}) {
   const ownerPlayer = getOwnerPlayer(context);
 
   if (adapter?.consumeEvade && ownerPlayer) {
-    const ok = adapter.consumeEvade(ownerPlayer, state, cost);
-    if (ok) clampAerialRedCapAfterConsume(state);
-    return ok;
+    return adapter.consumeEvade(ownerPlayer, state, cost);
   }
 
   if (!state || Number(state.evade || 0) < cost) return false;
 
-  state.evade = Math.max(0, Number(state.evade || 0) - cost);
-  clampAerialRedCapAfterConsume(state);
+  reduceEvade(state, cost);
 
   return true;
 }

@@ -1,3 +1,19 @@
+// Shared activation for standard shields; special shields can supply their own stock/active keys.
+export function canActivateShield(state, { countKey = "shieldCount", activeKey = "shieldActive" } = {}) {
+  if (Number(state?.[countKey] || 0) <= 0) return { allowed: false, message: "シールドはもう使えない" };
+  if (state?.[activeKey]) return { allowed: false, message: "シールドは既に展開中" };
+  return { allowed: true, message: null };
+}
+
+export function activateShield(state, options = {}) {
+  const { countKey = "shieldCount", activeKey = "shieldActive" } = options;
+  const availability = canActivateShield(state, options);
+  if (!availability.allowed) return { handled: true, redraw: false, message: availability.message };
+  state[countKey] -= 1;
+  state[activeKey] = true;
+  return { handled: true, redraw: true, message: `${state.name} シールド展開。このターンの被ダメージ半減` };
+}
+
 export function executeCommonSpecial(state, specialKey) {
   const special = state.specials[specialKey];
 
@@ -9,32 +25,7 @@ export function executeCommonSpecial(state, specialKey) {
     };
   }
 
-  if (special.effectType === "shield") {
-    if (state.shieldCount <= 0) {
-      return {
-        handled: true,
-        redraw: false,
-        message: "シールドはもう使えない"
-      };
-    }
-
-    if (state.shieldActive) {
-      return {
-        handled: true,
-        redraw: false,
-        message: "シールドは既に展開中"
-      };
-    }
-
-    state.shieldActive = true;
-    state.shieldCount--;
-
-    return {
-      handled: true,
-      redraw: true,
-      message: `${state.name} シールド展開。このターンの被ダメージ半減`
-    };
-  }
+  if (special.effectType === "shield") return activateShield(state);
 
   return {
     handled: false,

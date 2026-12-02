@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import { setForm, getStateEffect, setStateEffect, clearStateEffect } from "./js_unit_runtime.js";
 
 function ensureShiningState(state) {
@@ -37,7 +38,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -138,56 +139,8 @@ function getActiveModeEffectId(state) {
   return null;
 }
 
-function getCurrentModeEvadeCap(state) {
-  if (state.formId === "meikyo") return 8;
-  if (state.formId === "super") return 6;
-  return 3;
-}
-
-function clearShiningOverEvadeState(state) {
-  state.overEvadeMode = false;
-  state.overEvadeCap = state.evadeMax;
-  state.overEvadeBaseMax = state.evadeMax;
-  state.overEvadeAbsoluteMax = 8;
-}
-
-function clampShiningEvade(state) {
-  if (
-    typeof state.evade === "number" &&
-    typeof state.evadeMax === "number" &&
-    state.evade > state.evadeMax &&
-    !state.overEvadeMode
-  ) {
-    state.evade = state.evadeMax;
-  }
-
-  if (state.evade < 0) {
-    state.evade = 0;
-  }
-}
-
-function setBaseForm(state, previousCap = 3) {
-  const prevEvade = typeof state.evade === "number" ? state.evade : 0;
-
-  const changed = setForm(state, "base", {
-    preserveHp: true,
-    preserveEvade: true
-  });
-
-  if (!changed) return false;
-
-  if (prevEvade > state.evadeMax) {
-    state.evade = Math.min(prevEvade, previousCap);
-    state.overEvadeMode = true;
-    state.overEvadeCap = Math.min(prevEvade, previousCap);
-    state.overEvadeBaseMax = previousCap;
-    state.overEvadeAbsoluteMax = previousCap;
-  } else {
-    clearShiningOverEvadeState(state);
-    clampShiningEvade(state);
-  }
-
-  return true;
+function setBaseForm(state) {
+  return setForm(state, "base", { preserveHp: true, preserveEvade: true });
 }
 
 function enterMode(state, formId, effectId, turns) {
@@ -200,9 +153,6 @@ function enterMode(state, formId, effectId, turns) {
   });
 
   if (!changed) return false;
-
-  clearShiningOverEvadeState(state);
-  clampShiningEvade(state);
 
   setStateEffect(state, effectId, {
     turns,
@@ -235,7 +185,7 @@ function tickModeEffect(state, effectId, previousCap) {
 
   if (effect.turns <= 0) {
     clearStateEffect(state, effectId);
-    setBaseForm(state, previousCap);
+    setBaseForm(state);
   }
 
   return true;

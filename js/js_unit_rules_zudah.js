@@ -1,3 +1,4 @@
+import { addEvade as addSharedEvade } from "./js_evade_stock.js";
 import {
   normalizeEvadeCapState,
   reduceEvade,
@@ -55,8 +56,7 @@ function addRuleEvade(state, amount, context = {}) {
     return adapter.addTeamEvade(ownerPlayer, state, add);
   }
 
-  state.evade = Math.max(0, Number(state.evade || 0)) + add;
-  normalizeEvadeCapState(state);
+  addSharedEvade(state, add);
   return add;
 }
 
@@ -357,25 +357,6 @@ export function executeZudahSpecial(state, specialKey, context = {}) {
     addRuleEvade(state, 1, context);
 
     return { handled: true, redraw: true, message: "翻弄：行動回数-1、回避+1" };
-  }
-
-  if (special.effectType === "shield") {
-    if (state.shieldCount <= 0) {
-      return { handled: true, redraw: false, message: "シールドはもう使えない" };
-    }
-
-    if (state.shieldActive) {
-      return { handled: true, redraw: false, message: "シールドは既に展開中" };
-    }
-
-    state.shieldActive = true;
-    state.shieldCount--;
-
-    return {
-      handled: true,
-      redraw: true,
-      message: `${state.name} シールド展開。このターンの被ダメージ半減`
-    };
   }
 
   return { handled: false, redraw: false, message: null };

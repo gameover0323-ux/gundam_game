@@ -18,7 +18,7 @@ export const freedom_gundam = {
         slot6: { label: "クスィフィアス 80ダメージ+回避1回", desc: "80ダメージ。射撃。さらに回避+1", effect: { type: "attack", damage: 80, count: 1, attackType: "shoot", special: "freedom_evade_plus_1" } }
       },
       specials: [
-        { name: "シールド", effectType: "freedom_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
+        { name: "シールド", effectType: "shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
         { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
         { name: "バレルロール", effectType: "freedom_barrel_roll", timing: "self", desc: "所持回避数が6以上の時、所持回避数を6消費してもう一度行動出来る。", actionType: "instant" }
       ]
@@ -38,7 +38,7 @@ export const freedom_gundam = {
         slot6: { label: "6EX ハイマットフルバースト 160ダメージ", desc: "160ダメージ。射撃、ビーム属性、S.E.E.D.中は必中。",ex: true, effect: { type: "attack", damage: 160, count: 1, attackType: "shoot", beam: true } }
       },
       specials: [
-        { name: "シールド", effectType: "freedom_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
+        { name: "シールド", effectType: "shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
         { name: "アンビデクストラスハルバード", effectType: "freedom_halberd", timing: "self", desc: "所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。", actionType: "instant" },
         { name: "バレルロール", effectType: "freedom_barrel_roll", timing: "self", desc: "所持回避数が6以上の時、所持回避数を6消費してもう一度行動出来る。", actionType: "instant" },
         { name: "S.E.E.D.追撃", effectType: "freedom_seed_chase", timing: "self", desc: "S.E.E.D.残りターンを1消費して行動回数を1追加する。", actionType: "instant" },
