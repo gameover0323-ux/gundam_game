@@ -92,7 +92,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    const important=x=>/evade|confuse|stun|cancel|absorb|torpedo/i.test(String(x.special||""));
    if(a.unitId==="z_gundam"&&a.formId==="bio"&&g.ac?.hitCount===0&&all){let cheap=candidates.at(-1);if(cheap&&cheap.d<=30&&cheap.d<d.hp){qte.takeHit(cheap.i);rec("accept low hit");continue}}
    if(c&&(c.d>=threshold||sum>=d.hp||important(c.x))){qte.evadeAttack(c.i);rec(dP+" evade");if(g.attacks.length<len||g.winner)continue;}
-   qte.takeHit(0);rec(dP+" hit");if(g.attacks.length>=len&&!g.winner&&g.ac?.ownerPlayer===aP)throw Error("attack not consumed "+lastAction)
+   const target=g.attacks[0];qte.takeHit(0);rec(dP+" hit");if(g.attacks.includes(target)&&!g.winner)throw Error("attack not consumed "+lastAction)
   }
  }
  function prepare(p){
