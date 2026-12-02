@@ -5,6 +5,7 @@ import { createTestBattle } from "./z_battle_eval.js";
 import { hasConfusedAttack } from "../js/js_confuse_turn.js";
 
 export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive=false, zudahConserve=false, strikePolicy='old', challenge=false) {
+ const trained = strikePolicy === "hybrid_stock" || strikePolicy === "hybrid_rush";
  const old=Math.random;let n=seed>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
  try {
  const g=createTestBattle(unitA,unitB,challenge),{flow,qte,specials,ctx,redraw}=g;
@@ -105,7 +106,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    let threshold=aggressive?40:30;if(d.evade>=8)threshold=15;if(d.formId==="bio")threshold=20;
    if(d.unitId==="aerial"&&d.evade<=1&&d.hp>100)threshold=45;
    if(zudahConserve&&d.unitId==="zudah")threshold=d.hp<=120?20:(d.evade>=8?20:45);
-   if(d.unitId==="strike_gundam"&&strikePolicy!=="old")threshold=d.hp<=120?20:d.formId==="sword"?45:30;
+   if(d.unitId==="strike_gundam"&&strikePolicy!=="old")threshold=d.hp<=120?20:d.formId==="sword"?(strikePolicy==="hybrid_stock"?35:strikePolicy==="hybrid_rush"?50:45):(trained?40:30);
    const important=x=>/evade|confuse|stun|cancel|absorb|torpedo/i.test(String(x.special||""));
    if(a.unitId==="z_gundam"&&a.formId==="bio"&&g.ac?.hitCount===0&&all){let cheap=candidates.at(-1);if(cheap&&cheap.d<=30&&cheap.d<d.hp){qte.takeHit(cheap.i);rec("accept low hit");continue}}
    if(c&&(c.d>=threshold||sum>=d.hp||important(c.x))){qte.evadeAttack(c.i);rec(dP+" evade");if(g.attacks.length<len||g.winner)continue;}
@@ -149,10 +150,10 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    if(strikePolicy==="launcher")want="launcher";
    if(strikePolicy==="sword"||strikePolicy==="sword_safe"||strikePolicy==="sword_rush")want="sword";
    if(strikePolicy==="aile")want="aile";
-   if(strikePolicy==="hybrid"){if(f==="base")want="aile";if(f==="aile"&&seed&&ev>=4)want="sword";}
+   if(strikePolicy==="hybrid"||trained){if(f==="base")want="aile";if(f==="aile"&&seed&&ev>=(strikePolicy==="hybrid_stock"?8:4))want="sword";}
    if(want!==f&&ac>0&&spec(p,"strike_pack_change",want))return true;
    if(f==="sword"&&ac>0&&!s.strikeSwordAwakened&&spec(p,"sword_awaken"))return true;
-   if(f==="sword"&&s.strikeSwordAwakened&&ac===0&&ev>= (strikePolicy==="sword_safe"?3:strikePolicy==="sword_rush"?1:2)&&spec(p,"short_decisive_battle",null,3))return true;
+   if(f==="sword"&&s.strikeSwordAwakened&&ac===0&&ev>= (strikePolicy==="sword_safe"?3:strikePolicy==="sword_rush"||strikePolicy==="hybrid_rush"?1:2)&&spec(p,"short_decisive_battle",null,3))return true;
    if(f==="sword"&&s.strikeSwordAwakened&&e.evade===0&&e.hp<=100&&spec(p,"sword_issen"))return true;
    if(f==="aile"&&ev>=2&&hp<=s.maxHp-20&&spec(p,"os_check"))return true;
    if(f==="launcher"&&ac>0&&ev>=2&&e.evade===0&&e.hp<=200&&spec(p,"agni_full_charge"))return true;
@@ -234,7 +235,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    let reserve={z_gundam:4,v2_gundam:7,g_self:5,shining_gundam:5,freedom_gundam:6,exia:6,unicorn_gundam:5,aerial:5,jegan_d_type:s.formId==="stark"?8:3,zudah:5,barbatos:4,wing_zero:4,strike_gundam:4,gundam_mc:3}[id]??4;
    if(aggressive)reserve=Math.max(2,reserve-1);
    if(zudahConserve&&id==="zudah")reserve=aggressive?9:12;
-   if(id==="strike_gundam"&&strikePolicy!=="old")reserve=s.formId==="sword"?99:s.formId==="aile"?6:2;
+   if(id==="strike_gundam"&&strikePolicy!=="old")reserve=s.formId==="sword"?99:s.formId==="aile"?(trained?99:6):2;
    while(s.evade>reserve){let before=s.evade;r.spendEvadeForCritical(s);if(s.evade>=before)break;redraw();rec(p+" crit")}
    let before=s.actionCount;slotStarted=false;flow.executeSlot();rec(p+" "+s.lastSlotKey+" "+g.actLabel[1]);ctx.checkBattleEnd();if(slotStarted||s.actionCount<before||g.attacks.length||g.choice)continue;
   }

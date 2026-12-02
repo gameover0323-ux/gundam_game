@@ -188,12 +188,19 @@ function markStrikeActivity(state, options = {}) {
 
 function clampSwordNoEvade(state) {
   if (state.formId === "sword" && state.strikeSwordNoEvade) {
+    if (!Number.isFinite(state.strikeSwordPreviousAbsoluteMax)) {
+      state.strikeSwordPreviousAbsoluteMax = Number(state.overEvadeAbsoluteMax ?? 25);
+    }
     state.evadeMax = 0;
     state.evade = 0;
     state.overEvadeMode = false;
     state.overEvadeCap = 0;
+    state.evadeRedCap = 0;
     state.overEvadeBaseMax = 0;
     state.overEvadeAbsoluteMax = 0;
+  } else if (Number.isFinite(state.strikeSwordPreviousAbsoluteMax)) {
+    state.overEvadeAbsoluteMax = state.strikeSwordPreviousAbsoluteMax;
+    delete state.strikeSwordPreviousAbsoluteMax;
   }
 }
 
@@ -363,6 +370,7 @@ export function getStrikeDerivedState(state) {
   }
 
   clampSwordNoEvade(state);
+  if (state.formId === "sword" && state.strikeSwordNoEvade) result.evadeMax = 0;
   return result;
 }
 
