@@ -442,9 +442,12 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
       resetActionCount(nextActor);
     }
 
-    const attackLog = document.getElementById("attackLog");
-    if (attackLog) {
-      attackLog.textContent = turnEndResult.message || "バトル開始待機中";
+    const turnEndLog = turnEndResult.message || "バトル開始待機中";
+    if (typeof ctx.setTurnEndLog === "function") {
+      ctx.setTurnEndLog(turnEndLog);
+    } else {
+      const attackLog = document.getElementById("attackLog");
+      if (attackLog) attackLog.textContent = turnEndLog;
     }
 
     ctx.redrawBattleBoards();
