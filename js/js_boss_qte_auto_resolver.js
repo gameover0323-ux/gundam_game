@@ -177,6 +177,9 @@ export function createBossQteAutoResolver(ctx) {
 
       totalDamage += finalDamage;
       hitCount++;
+      (context.hitAttacks ||= []).push({ ...attack });
+      const group = ctx.getCurrentAttackContexts?.().find(item => item.groupId && item.groupId === attack?.groupId);
+      if (group && group !== context) (group.hitAttacks ||= []).push({ ...attack });
 
       damageBySource.set(
         sourceLabel,

@@ -581,6 +581,9 @@ export function canUseGSelfSpecial(state, specialKey, context = {}) {
 
   const special = state.specials?.[specialKey];
   const effectType = special?.effectType || specialKey;
+  if (state.gselfPerfectRestTurn > 0 && special?.timing !== "reaction") {
+    return { allowed: false, message: "パーフェクトパック反動：行動不能" };
+  }
 
   if (effectType === "gself_space_shield") {
     return {
@@ -682,6 +685,9 @@ export function executeGSelfSpecial(state, specialKey, context = {}) {
 
   const special = state.specials?.[specialKey];
   const effectType = special?.effectType || specialKey;
+  if (state.gselfPerfectRestTurn > 0 && special?.timing !== "reaction") {
+    return { handled: true, redraw: false, message: "パーフェクトパック反動：行動不能" };
+  }
 
   if (effectType === "gself_space_shield") {
     if (Number(state.gselfShieldCounts.space || 0) <= 0) {
@@ -738,6 +744,8 @@ export function executeGSelfSpecial(state, specialKey, context = {}) {
   }
 
   if (effectType === "gself_high_torque_charge") {
+    const slotData = state.slots?.slot7;
+    if (!slotData) return { handled: true, redraw: false, message: "突撃スロットが存在しない" };
     if (!consumeRuleHp(state, 200, context)) {
       return { handled: true, redraw: false, message: "HPが足りない" };
     }
@@ -749,7 +757,7 @@ export function executeGSelfSpecial(state, specialKey, context = {}) {
       handled: true,
       redraw: true,
       message: "高トルクパック突撃",
-      startSlotAction: { slotKey: "slot7" }
+      startSlotAction: { slotKey: "slot7", slotData }
     };
   }
 
@@ -825,11 +833,10 @@ export function executeGSelfSpecial(state, specialKey, context = {}) {
   };
 }
 
-export function onGSelfBeforeSlot(state, rolledSlotNumber, context = {}) {
+function payGSelfTurnCost(state, context = {}) {
   ensureGSelfState(state);
 
   if (state.gselfPerfectRestTurn > 0) {
-    state.gselfPerfectRestTurn -= 1;
 
     return {
       redraw: true,
@@ -873,6 +880,7 @@ if (
   if (perfectCostMessage) {
     return {
       redraw: true,
+      cancelSlot: state.gselfPerfectRestTurn > 0,
       message: perfectCostMessage
     };
   }
@@ -881,6 +889,14 @@ if (
     redraw: false,
     message: null
   };
+}
+
+export function onGSelfTurnStart(state, context = {}) {
+  return payGSelfTurnCost(state, context);
+}
+
+export function onGSelfBeforeSlot(state, rolledSlotNumber, context = {}) {
+  return payGSelfTurnCost(state, context);
 }
 
 export function onGSelfAfterSlotResolved(state, slotNumber, payload = {}) {
@@ -1009,8 +1025,10 @@ export function onGSelfActionResolved(attacker, defender, context = {}) {
   };
 }
 
-export function onGSelfTurnEnd(state) {
+export function onGSelfTurnEnd(state, context = {}) {
   ensureGSelfState(state);
+  const costResult = payGSelfTurnCost(state, context);
+  state.gselfPerfectRestTurn = 0;
 
   state.gselfSpaceShieldActive = false;
   state.gselfAtmosphericShieldActive = false;
@@ -1022,8 +1040,8 @@ export function onGSelfTurnEnd(state) {
 state.gselfHighTorqueCostPaidThisTurn = false;
 
   return {
-    redraw: false,
-    message: null
+    redraw: !!costResult.redraw,
+    message: costResult.message || null
   };
 }
 
@@ -1060,6 +1078,7 @@ export function modifyGSelfTakenDamage(defender, attacker, attack, damage, conte
       };
     }
 
+    if (attack?.ignoreReduction || attack?.ignoreDefense) return { damage, message: null };
     return {
       damage: Math.floor(Number(damage || 0) / 2),
       message: "フォトン装甲シールド：ダメージ半減"
@@ -1092,7 +1111,7 @@ export function modifyGSelfTakenDamage(defender, attacker, attack, damage, conte
   let nextDamage = Number(damage || 0);
   const messages = [];
 
-  if (defender.gselfSpaceShieldActive || defender.gselfReflectorShieldActive) {
+  if ((defender.gselfSpaceShieldActive || defender.gselfReflectorShieldActive) && !attack?.ignoreReduction && !attack?.ignoreDefense) {
     nextDamage = Math.floor(nextDamage / 2);
     messages.push("シールド：ダメージ半減");
   }

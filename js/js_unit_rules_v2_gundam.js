@@ -111,13 +111,12 @@ function consumeEnemyRuleEvade(defender, amount, context = {}) {
   const adapter = getAdapter(context);
   const enemyPlayer = getEnemyPlayer(context);
 
+  if (!defender) return false;
+  const actual = Math.min(cost, adapter?.getEvade && enemyPlayer ? adapter.getEvade(enemyPlayer, defender) : Number(defender.evade || 0));
   if (adapter?.consumeEvade && enemyPlayer) {
-    return adapter.consumeEvade(enemyPlayer, defender, cost);
+    return adapter.consumeEvade(enemyPlayer, defender, actual);
   }
-
-  if (!defender || Number(defender.evade || 0) < cost) return false;
-
-  reduceEvade(defender, cost);
+  reduceEvade(defender, actual);
   return true;
 }
 
@@ -654,8 +653,10 @@ export function executeV2Special(state, specialKey, context = {}) {
   return { handled: false, redraw: false, message: null };
 }
 
-export function onV2BeforeSlot(state, rolledSlotNumber, context = {}) {
+function payV2TurnCost(state, context = {}) {
   ensureV2State(state);
+  if (formId(state) === "v2" || state.v2TurnCostPaid) return { redraw: false, message: null };
+  state.v2TurnCostPaid = true;
 
   const messages = [];
 
@@ -698,6 +699,17 @@ export function onV2BeforeSlot(state, rolledSlotNumber, context = {}) {
   }
 
   return { redraw: messages.length > 0, message: messages.join(" / ") || null };
+}
+
+export function onV2TurnStart(state, context = {}) {
+  return payV2TurnCost(state, context);
+}
+
+export function onV2BeforeSlot(state, rolledSlotNumber, context = {}) {
+  // An equipment change after turn start still pays once, before acting.
+  const before = formId(state);
+  const result = payV2TurnCost(state, context);
+  return before !== formId(state) ? { ...result, cancelSlot: true } : result;
 }
 
 export function onV2EnemyBeforeSlot(state, rolledSlotNumber, context = {}) {
@@ -878,12 +890,12 @@ export function onV2ActionResolved(attacker, defender, context = {}) {
     }
   }
 
-  if (context.hitCount > 0 && context.currentAttack?.some?.(a => a?.special === "v2_buster_wings_hit_heal")) {
+  if (context.hitAttacks?.some(a => a?.special === "v2_buster_wings_hit_heal")) {
     heal(attacker, 50, context);
     messages.push("光の翼命中：HP50回復");
   }
 
-  if (context.hitCount > 0 && context.currentAttack?.some?.(a => a?.special === "v2_abc_wings_hit") && defender) {
+  if (context.hitAttacks?.some(a => a?.special === "v2_abc_wings_hit") && defender) {
     consumeEnemyRuleEvade(defender, 3, context);
     addRuleEvade(attacker, 3, context);
     messages.push("光の翼命中：相手回避-3、自分回避+3");
@@ -956,7 +968,9 @@ export function modifyV2EvadeAttempt(defender, attacker, attack, context = {}) {
 export function onV2TurnEnd(state, context = {}) {
   ensureV2State(state);
 
+  const costResult = payV2TurnCost(state, context);
   const stockMessage = tickV2EquipmentStock(state, context);
+  state.v2TurnCostPaid = false;
 
   state.v2MegaBeamShieldActive = false;
 
@@ -978,7 +992,7 @@ export function onV2TurnEnd(state, context = {}) {
 
   if (state.shieldActive) state.shieldActive = false;
 
-  return { redraw: true, message: stockMessage };
+  return { redraw: true, message: [costResult.message, stockMessage].filter(Boolean).join(" / ") || null };
 }
 
 export function onV2ResolveChoice(state, pendingChoice, selectedValue, context = {}) {

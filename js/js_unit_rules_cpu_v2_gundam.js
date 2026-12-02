@@ -1,6 +1,7 @@
 import {
   getV2DerivedState,
   onV2BeforeSlot,
+  onV2TurnStart,
   onV2EnemyBeforeSlot,
   onV2AfterSlotResolved,
   onV2ActionResolved,
@@ -50,16 +51,14 @@ export function getCpuV2DerivedState(state) {
   return getV2DerivedState(state);
 }
 
+export function onCpuV2TurnStart(state, context = {}) {
+  const msg = Math.random() < 1 / 6 ? cpuChangeRandom(state) : null;
+  const base = onV2TurnStart(state, context);
+  return { ...base, redraw: !!msg || base.redraw, message: [msg, base.message].filter(Boolean).join(" / ") || null };
+}
+
 export function onCpuV2BeforeSlot(state, rolledSlotNumber, context = {}) {
-  const base = onV2BeforeSlot(state, rolledSlotNumber, context);
-
-  if (Math.random() < 1 / 6) {
-    const msg = cpuChangeRandom(state);
-
-    return { redraw: true, message: [base?.message, msg].filter(Boolean).join(" / ") };
-  }
-
-  return base;
+  return onV2BeforeSlot(state, rolledSlotNumber, context);
 }
 
 export function onCpuV2EnemyBeforeSlot(state, rolledSlotNumber, context = {}) {
@@ -109,6 +108,6 @@ export function modifyCpuV2EvadeAttempt(defender, attacker, attack, context = {}
   return modifyV2EvadeAttempt(defender, attacker, attack, context);
 }
 
-export function onCpuV2TurnEnd(state) {
-  return onV2TurnEnd(state);
+export function onCpuV2TurnEnd(state, context = {}) {
+  return onV2TurnEnd(state, context);
 }

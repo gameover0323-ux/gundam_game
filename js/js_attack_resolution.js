@@ -43,6 +43,13 @@ export function createAttackResolution(ctx) {
     context.resolvedAttacks.push({ ...attack });
   }
 
+  function recordHitAttack(context, attack) {
+    if (!context || !attack) return;
+    (context.hitAttacks ||= []).push({ ...attack });
+    const group = ctx.getCurrentAttackContexts?.().find(item => item.groupId && item.groupId === attack.groupId);
+    if (group && group !== context) (group.hitAttacks ||= []).push({ ...attack });
+  }
+
   function rememberLastEnemyAttackType(defender, context) {
     if (!defender || !context) return;
 
@@ -353,6 +360,7 @@ export function createAttackResolution(ctx) {
       ctx.appendBattleNotice(`${defender.name}は撃墜された`);
     }
 
+    recordHitAttack(ctxAtk, attack);
     if (ctxAtk) {
       ctxAtk.hitCount++;
       ctxAtk.damageDealt = Number(ctxAtk.damageDealt || 0) + Number(hitResult?.finalDamage || 0);
@@ -609,6 +617,7 @@ export function createAttackResolution(ctx) {
 
     currentAttack.splice(index, 1);
 
+    if (!modifiedDamage?.cancelled) recordHitAttack(ctxAtk, attack);
     if (ctxAtk) ctxAtk.hitCount++;
 
     ctx.appendBattleNotice(

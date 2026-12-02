@@ -3,6 +3,7 @@ import {
   canUseGSelfSpecial,
   executeGSelfSpecial,
   onGSelfBeforeSlot,
+  onGSelfTurnStart,
   onGSelfEnemyBeforeSlot,
   onGSelfAfterSlotResolved,
   onGSelfActionResolved,
@@ -257,27 +258,25 @@ export function executeCpuGSelfSpecial(state, specialKey, context = {}) {
   return executeGSelfSpecial(state, specialKey, context);
 }
 
-export function onCpuGSelfBeforeSlot(state, rolledSlotNumber, context = {}) {
+export function onCpuGSelfTurnStart(state, context = {}) {
   ensureCpuGSelfState(state);
-
-  const beforePack = getCurrentPack(state);
-  const baseResult = onGSelfBeforeSlot(state, rolledSlotNumber, context) || {};
-  const afterBasePack = getCurrentPack(state);
-  markPerfectFallIfNeeded(state, beforePack, afterBasePack);
-
   const messages = [];
-  addLog(messages, baseResult.message);
-
-  if (!baseResult.cancelSlot && !state.cpuGSelfTurnStartHandled) {
+  if (!state.gselfPerfectRestTurn && !state.cpuGSelfTurnStartHandled) {
     state.cpuGSelfTurnStartHandled = true;
     cpuTryPackChange(state, messages);
   }
+  const beforePack = getCurrentPack(state);
+  const baseResult = onGSelfTurnStart(state, context) || {};
+  markPerfectFallIfNeeded(state, beforePack, getCurrentPack(state));
+  addLog(messages, baseResult.message);
+  return { ...baseResult, redraw: baseResult.redraw || messages.length > 0, message: messages.join(" / ") || null };
+}
 
-  return {
-    ...baseResult,
-    redraw: baseResult.redraw || messages.length > 0,
-    message: messages.join(" / ") || baseResult.message || null
-  };
+export function onCpuGSelfBeforeSlot(state, rolledSlotNumber, context = {}) {
+  const beforePack = getCurrentPack(state);
+  const result = onGSelfBeforeSlot(state, rolledSlotNumber, context);
+  markPerfectFallIfNeeded(state, beforePack, getCurrentPack(state));
+  return result;
 }
 
 export function onCpuGSelfEnemyBeforeSlot(state, rolledSlotNumber, context = {}) {
@@ -292,11 +291,7 @@ export function onCpuGSelfAfterSlotResolved(state, slotNumber, payload = {}) {
 
 export function onCpuGSelfActionResolved(attacker, defender, context = {}) {
   ensureCpuGSelfState(attacker);
-  return onGSelfActionResolved(attacker, {
-    ...(context || {}),
-    defender,
-    context
-  });
+  return onGSelfActionResolved(attacker, defender, context);
 }
 
 export function onCpuGSelfDamaged(defender, attacker, context = {}) {
