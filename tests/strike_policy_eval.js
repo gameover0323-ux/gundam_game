@@ -8,6 +8,9 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
  const old=Math.random;let n=seed>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
  try {
  const g=createTestBattle(unitA,unitB,challenge),{flow,qte,specials,ctx,redraw}=g;
+ let slotStarted=false;
+ const startSlotAction=ctx.startSlotAction;
+ ctx.startSlotAction=(...args)=>{const result=startSlotAction(...args);slotStarted=!!result;return result;};
  const S=g.states,other=p=>p==="A"?"B":"A",history=[],specialCounts={},forms={A:{},B:{}},heals={A:0,B:0},maxEvade={A:0,B:0},maxAction={A:0,B:0},previousHp={A:S.A.hp,B:S.B.hp},used=new Map(),notices={},turnsSeen={};
  let lastAction="";
  function rec(action){
@@ -222,7 +225,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    if(zudahConserve&&id==="zudah")reserve=aggressive?9:12;
    if(id==="strike_gundam"&&strikePolicy!=="old")reserve=s.formId==="sword"?99:s.formId==="aile"?6:2;
    while(s.evade>reserve){let before=s.evade;r.spendEvadeForCritical(s);if(s.evade>=before)break;redraw();rec(p+" crit")}
-   let before=s.actionCount;flow.executeSlot();rec(p+" "+s.lastSlotKey+" "+g.actLabel[1]);ctx.checkBattleEnd();if(s.actionCount<before||g.attacks.length||g.choice)continue;
+   let before=s.actionCount;slotStarted=false;flow.executeSlot();rec(p+" "+s.lastSlotKey+" "+g.actLabel[1]);ctx.checkBattleEnd();if(slotStarted||s.actionCount<before||g.attacks.length||g.choice)continue;
   }
   if(g.winner)break;
   flow.endTurn();rec(p+" end");ctx.checkBattleEnd();

@@ -182,6 +182,7 @@ function doubleZudahAccelCap(unit) {
   if (!unit) return;
   normalizeEvadeCapState(unit);
   if (!Number.isFinite(unit.zudahAccelOriginalMax)) unit.zudahAccelOriginalMax = unit.evadeMax;
+  unit.evadeMaxMultiplier = Number(unit.evadeMaxMultiplier || 1) * 2;
   const limit = Math.min(25, Number(unit.overEvadeAbsoluteMax ?? 25));
   unit.evadeMax = Math.min(limit, Number(unit.evadeMax || 0) * 2);
   unit.evade = Math.min(limit, Number(unit.evade || 0) * 2);
@@ -214,6 +215,7 @@ function resetSingleZudahAccelEvadeCap(unit) {
   const baseMax = Math.max(0, Number(unit.zudahAccelOriginalMax ?? unit.evadeMax ?? 0));
   unit.evadeMax = baseMax;
   delete unit.zudahAccelOriginalMax;
+  delete unit.evadeMaxMultiplier;
 
   unit.overEvadeMode = false;
   unit.overEvadeCap = baseMax;

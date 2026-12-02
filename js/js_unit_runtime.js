@@ -369,6 +369,13 @@ function resetAllSpecialsToBase(state) {
   });
 }
 
+function applyPersistentEvadeMaxMultiplier(state) {
+  const multiplier = Number(state.evadeMaxMultiplier || 1);
+  if (multiplier > 1) {
+    state.evadeMax = Math.min(getAbsoluteEvadeCap(state), Math.max(0, Number(state.evadeMax || 0)) * multiplier);
+  }
+}
+
 function applyDerivedStateResult(state, derived) {
   state.name = state.baseName;
   state.statusList = [];
@@ -384,6 +391,7 @@ function applyDerivedStateResult(state, derived) {
   }
 
   if (!derived) {
+    applyPersistentEvadeMaxMultiplier(state);
     normalizeEvadeCapState(state);
     return;
   }
@@ -400,6 +408,7 @@ function applyDerivedStateResult(state, derived) {
     state.evadeMax = derived.evadeMax;
   }
 
+  applyPersistentEvadeMaxMultiplier(state);
   normalizeEvadeCapState(state);
 
   if (Array.isArray(derived.ownedSlotOrder)) {
