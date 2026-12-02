@@ -1,0 +1,229 @@
+{
+  "base": "cb4e1d142239aa58cf36713862d6ba091546040c",
+  "method": "Forced slots or controlled rolls used only for isolated reproduction tests; round robin uses random rolls.",
+  "tests": [
+    {
+      "name": "Barbatos opponent heal",
+      "expected": 360,
+      "actual": 420,
+      "start": 300
+    },
+    {
+      "name": "Barbatos opponent evade",
+      "expected": 2,
+      "actual": 4,
+      "start": 0
+    },
+    {
+      "name": "Gundam extra weapon",
+      "damage": 80,
+      "evadeAfter": 3,
+      "actionAfter": 1,
+      "nextAttack": 80,
+      "enemyHp": 270
+    },
+    {
+      "name": "Exia skip first action and retry",
+      "first": {
+        "attacks": 0,
+        "action": 1,
+        "skip": false
+      },
+      "retry": {
+        "attacks": 1,
+        "damage": 70,
+        "action": 0
+      }
+    },
+    {
+      "name": "Exia low HP TRANS-AM stale attack",
+      "hp": 1,
+      "form": "base",
+      "attacks": [
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    {
+      "name": "Exia turn damage reset",
+      "first": 150,
+      "second": 90,
+      "expected": 240,
+      "actual": 90
+    },
+    {
+      "name": "Avalanche TRANS-AM sure hit evade",
+      "before": {
+        "count": 1,
+        "evade": 5,
+        "cannotEvade": true
+      },
+      "after": {
+        "count": 1,
+        "evade": 5
+      },
+      "log": "回避不可"
+    },
+    {
+      "name": "Freedom probability threshold",
+      "rolls": [
+        [
+          0.19,
+          2,
+          "成功"
+        ],
+        [
+          0.2,
+          2,
+          "成功"
+        ],
+        [
+          0.25,
+          2,
+          "成功"
+        ],
+        [
+          0.29,
+          2,
+          "成功"
+        ],
+        [
+          0.3,
+          1,
+          "失敗"
+        ]
+      ]
+    }
+  ],
+  "shiningExiaComparison": [
+    {
+      "policy": "original",
+      "shining": 1,
+      "exia": 99
+    },
+    {
+      "policy": "retain evade",
+      "shining": 1,
+      "exia": 99
+    }
+  ],
+  "locations": {
+    "js/js_unit_rules_barbatos.js": [
+      [
+        516,
+        "export function onBarbatosEnemyBeforeSlot(state, rolledSlotNumber, context = {}) {"
+      ],
+      [
+        522,
+        "    ? resolveSlotEffect({"
+      ]
+    ],
+    "js/js_slot_effects.js": [
+      [
+        51,
+        "  if (effect.type === \"evade\") {"
+      ],
+      [
+        66,
+        "  if (effect.type === \"heal\") {"
+      ]
+    ],
+    "js/js_unit_rules_gundam_mc.js": [
+      [
+        264,
+        "export function onGundamMcResolveChoice(state, pendingChoice, selectedValue, context = {}) {"
+      ],
+      [
+        266,
+        "    if (!consumeRuleEvade(state, 2, context)) {"
+      ],
+      [
+        278,
+        "  startSlotAction: {"
+      ]
+    ],
+    "js/js_unit_rules_exia.js": [
+      [
+        12,
+        "  if (typeof state.exiaSkipNextTurn !== \"boolean\") state.exiaSkipNextTurn = false;"
+      ],
+      [
+        21,
+        "  if (typeof state.exiaTurnDamageDealt !== \"number\") state.exiaTurnDamageDealt = 0;"
+      ],
+      [
+        160,
+        "function payTransAmTurnCost(state, context = {}) {"
+      ],
+      [
+        399,
+        "export function onExiaBeforeSlot(state, rolledSlotNumber, context = {}) {"
+      ],
+      [
+        403,
+        "    state.exiaSkipNextTurn = false;"
+      ],
+      [
+        407,
+        "  state.exiaTurnDamageDealt = 0;"
+      ],
+      [
+        422,
+        "export function onExiaTurnEnd(state, context = {}) {"
+      ],
+      [
+        429,
+        "  state.exiaTurnDamageDealt = 0;"
+      ],
+      [
+        576,
+        "export function modifyExiaEvadeAttempt(defender, attacker, attack) {"
+      ]
+    ],
+    "js/js_unit_rules_freedom_gundam.js": [
+      [
+        245,
+        "    if (Math.random() < 0.3) {"
+      ]
+    ],
+    "js/js_units_freedom_gundam.js": [
+      [
+        22,
+        "        { name: \"アンビデクストラスハルバード\", effectType: \"freedom_halberd\", timing: \"self\", desc: \"所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。\", actionType: \"instant\" },"
+      ],
+      [
+        42,
+        "        { name: \"アンビデクストラスハルバード\", effectType: \"freedom_halberd\", timing: \"self\", desc: \"所持回避数が最大の時、20％の確率で成功すると行動数が1増える。1ターンに1回のみ。\", actionType: \"instant\" },"
+      ]
+    ],
+    "js/js_action_layer.js": [
+      [
+        366,
+        "  function startSlotAction(ownerPlayer, slotKey, slotOverride = null) {"
+      ],
+      [
+        400,
+        "    if (beforeResult.cancelSlot) {"
+      ],
+      [
+        499,
+        "    if (beforeResult.cancelSlot) {"
+      ],
+      [
+        1158,
+        "if (result.consumeAction) {"
+      ]
+    ],
+    "js/js_battle_flow.js": [
+      [
+        249,
+        "    if (!started) return;"
+      ]
+    ]
+  }
+}
