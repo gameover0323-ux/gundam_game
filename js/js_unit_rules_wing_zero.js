@@ -653,13 +653,24 @@ export function modifyWingZeroEvadeAttempt(defender, attacker, attack, context =
     ownerPlayer: defenderPlayer
   });
 
-  if (defenderEvade <= 0) {
+  // 通常攻撃は回避数を消費せず、必中攻撃だけ回避1を消費する。
+  if (attack?.cannotEvade !== true) {
     return {
       handled: true,
       ok: true,
       consumeEvade: 0,
       consumeByAdapter: true,
       message: null
+    };
+  }
+
+  if (defenderEvade <= 0) {
+    return {
+      handled: true,
+      ok: false,
+      consumeEvade: 0,
+      consumeByAdapter: true,
+      message: "回避が足りない"
     };
   }
 
