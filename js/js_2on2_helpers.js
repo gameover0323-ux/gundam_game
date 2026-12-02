@@ -1,3 +1,5 @@
+import { reduceEvade } from "./js_evade_stock.js";
+
 export function create2v2Helpers({ getBattleMode, getTeam }) {
   function isTeamBattleMode() {
     const mode = getBattleMode();
@@ -220,9 +222,9 @@ export function create2v2Helpers({ getBattleMode, getTeam }) {
       const ev2 = floor(team.unit2?.evade);
 
       if (ev1 >= ev2 && ev1 > 0) {
-        team.unit1.evade = ev1 - 1;
+        reduceEvade(team.unit1, 1);
       } else if (ev2 > 0) {
-        team.unit2.evade = ev2 - 1;
+        reduceEvade(team.unit2, 1);
       } else {
         return false;
       }
@@ -243,14 +245,14 @@ export function create2v2Helpers({ getBattleMode, getTeam }) {
     if (!state) return false;
     if (floor(state.evade) < floor(amount || 1)) return false;
 
-    state.evade = floor(state.evade) - floor(amount || 1);
+    reduceEvade(state, floor(amount || 1));
     return true;
   }
 
   function zeroUnifiedEvade(team) {
     if (!team) return false;
-    if (team.unit1) team.unit1.evade = 0;
-    if (team.unit2) team.unit2.evade = 0;
+    if (team.unit1) reduceEvade(team.unit1, team.unit1.evade);
+    if (team.unit2) reduceEvade(team.unit2, team.unit2.evade);
     return true;
   }
 

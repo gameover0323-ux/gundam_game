@@ -1,4 +1,4 @@
-import { addEvade } from "./js_unit_runtime.js";
+import { addEvade, reduceEvade } from "./js_evade_stock.js";
 
 function clampNumber(value) {
   return Math.max(0, Math.floor(Number(value || 0)));
@@ -234,7 +234,7 @@ export function create2v2Adapter(ctx) {
 
     if (!team || team.mode !== "unified") {
       if (!actor || clampNumber(actor.evade) < cost) return false;
-      actor.evade = clampNumber(actor.evade) - cost;
+      reduceEvade(actor, cost);
       return true;
     }
 
@@ -246,7 +246,7 @@ export function create2v2Adapter(ctx) {
     const team = getOwnerTeam(ownerPlayer);
 
     if (!team || team.mode !== "unified") {
-      if (actor) actor.evade = 0;
+      if (actor) reduceEvade(actor, actor.evade);
       return true;
     }
 

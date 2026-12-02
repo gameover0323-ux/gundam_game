@@ -1,7 +1,7 @@
 import { unitRulesMap } from "./js_unit_rules_index.js";
 
-export const EVADE_OVER_CAP_LIMIT = 25;
-export const EVADE_TEMP_OVER_CAP_BONUS = 10;
+import { EVADE_OVER_CAP_LIMIT, normalizeEvadeCapState, setEvadeMax, addEvade, reduceEvade, doubleEvadeRedCap, clampGoldEvadeAtTurnEnd } from "./js_evade_stock.js";
+export { EVADE_OVER_CAP_LIMIT, EVADE_TEMP_OVER_CAP_BONUS, normalizeEvadeCapState, setEvadeMax, addEvade, reduceEvade, doubleEvadeRedCap, clampGoldEvadeAtTurnEnd } from "./js_evade_stock.js";
 
 function sortSlotKeys(slotKeys) {
   return [...slotKeys].sort((a, b) => {
@@ -142,131 +142,6 @@ export function getCurrentFormData(state) {
   return state.forms[state.formId] || null;
 }
 
-function getAbsoluteEvadeCap(state) {
-  return typeof state?.overEvadeAbsoluteMax === "number"
-    ? Math.max(0, Number(state.overEvadeAbsoluteMax))
-    : EVADE_OVER_CAP_LIMIT;
-}
-
-function getTemporaryEvadeCap(state) {
-  return getAbsoluteEvadeCap(state) + EVADE_TEMP_OVER_CAP_BONUS;
-}
-
-function getBaseEvadeMax(state) {
-  return Math.max(0, Number(state?.evadeMax || 0));
-}
-
-function getPersistentEvadeCap(state) {
-  const baseMax = getBaseEvadeMax(state);
-  const absoluteMax = getAbsoluteEvadeCap(state);
-
-  return Math.min(
-    Math.max(
-      baseMax,
-      Number(state?.overEvadeCap || baseMax),
-      Number(state?.evadeRedCap || baseMax)
-    ),
-    absoluteMax
-  );
-}
-
-export function normalizeEvadeCapState(state) {
-  if (!state) return;
-
-  const baseMax = getBaseEvadeMax(state);
-  const absoluteMax = getAbsoluteEvadeCap(state);
-
-  if (typeof state.evade !== "number") {
-    state.evade = baseMax;
-  }
-
-  state.evade = Math.max(0, Number(state.evade || 0));
-  state.overEvadeBaseMax = baseMax;
-  state.overEvadeAbsoluteMax = absoluteMax;
-  state.evadeGoldCap = absoluteMax;
-
-  const persistentCap = getPersistentEvadeCap(state);
-
-  state.overEvadeCap = persistentCap;
-  state.evadeRedCap = persistentCap;
-  state.overEvadeMode = persistentCap > baseMax;
-}
-
-export function addEvade(state, amount) {
-  if (!state) return;
-
-  normalizeEvadeCapState(state);
-
-  const add = Math.max(0, Number(amount || 0));
-  state.evade = Math.max(0, Number(state.evade || 0) + add);
-
-  normalizeEvadeCapState(state);
-}
-
-export function doubleEvadeRedCap(state) {
-  if (!state) return;
-
-  normalizeEvadeCapState(state);
-
-  const absoluteMax = getAbsoluteEvadeCap(state);
-  const temporaryMax = getTemporaryEvadeCap(state);
-  const beforeEvade = Math.max(0, Number(state.evade || 0));
-  const nextEvade = Math.min(beforeEvade * 2, temporaryMax);
-  const nextCap = Math.min(nextEvade, absoluteMax);
-
-  state.evade = nextEvade;
-  state.overEvadeCap = nextCap;
-  state.evadeRedCap = nextCap;
-  state.evadeGoldCap = absoluteMax;
-  state.overEvadeMode = nextCap > getBaseEvadeMax(state);
-
-  normalizeEvadeCapState(state);
-}
-
-export function reduceEvade(state, amount = 1) {
-  if (!state) return;
-
-  normalizeEvadeCapState(state);
-
-  const consume = Math.max(0, Number(amount || 0));
-  state.evade = Math.max(0, Number(state.evade || 0) - consume);
-
-  const baseMax = getBaseEvadeMax(state);
-  const absoluteMax = getAbsoluteEvadeCap(state);
-  const persistentCap = getPersistentEvadeCap(state);
-  const current = Math.max(0, Number(state.evade || 0));
-
-  if (persistentCap > baseMax) {
-    const nextCap = Math.min(Math.max(baseMax, current), persistentCap, absoluteMax);
-    state.overEvadeCap = nextCap;
-    state.evadeRedCap = nextCap;
-    state.overEvadeMode = nextCap > baseMax;
-  }
-
-  normalizeEvadeCapState(state);
-}
-
-function clampGoldEvadeAtTurnEnd(state) {
-  if (!state) return;
-
-  normalizeEvadeCapState(state);
-
-  const baseMax = getBaseEvadeMax(state);
-  const absoluteMax = getAbsoluteEvadeCap(state);
-  const persistentCap = getPersistentEvadeCap(state);
-  const current = Math.max(0, Number(state.evade || 0));
-
-  const turnEndCap = Math.min(Math.max(baseMax, persistentCap), absoluteMax);
-
-  if (current > absoluteMax) {
-    state.evade = absoluteMax;
-  } else if (current > persistentCap) {
-    state.evade = turnEndCap;
-  }
-
-  normalizeEvadeCapState(state);
-}
-
 export function doubleEvadeRedCapWithContext(state, context = {}) {
   const adapter = context?.twoVtwoAdapter || null;
   const ownerPlayer = context?.ownerPlayer || null;
@@ -311,6 +186,7 @@ function setFormCore(state, nextFormId, options = {}) {
   const preserveHp = options.preserveHp !== false;
   const preserveEvade = options.preserveEvade !== false;
 
+  normalizeEvadeCapState(state);
   const prevHp = state.hp;
   const prevEvade = state.evade;
 
@@ -333,6 +209,7 @@ function setFormCore(state, nextFormId, options = {}) {
     state.evade = state.evadeMax;
     state.overEvadeCap = state.evadeMax;
     state.evadeRedCap = state.evadeMax;
+    state.overEvadeBaseMax = state.evadeMax;
   }
 
   normalizeEvadeCapState(state);

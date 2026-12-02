@@ -1,3 +1,5 @@
+import { reduceEvade } from "./js_evade_stock.js";
+
 export function createAttackResolution(ctx) {
   function isTeamBattleMode() {
     const mode = ctx.getBattleMode ? ctx.getBattleMode() : "";
@@ -432,7 +434,7 @@ export function createAttackResolution(ctx) {
         if (customEvade.consumeByAdapter && ctx.twoVtwoAdapter && defenderPlayer) {
           ctx.twoVtwoAdapter.consumeEvade(defenderPlayer, defender, cost);
         } else {
-          defender.evade -= cost;
+          reduceEvade(defender, cost);
         }
       }
 
@@ -545,7 +547,7 @@ export function createAttackResolution(ctx) {
       return;
     }
 
-    supportUnit.evade -= 1;
+    reduceEvade(supportUnit, 1);
 
     let damageBeforeSupport = Math.max(0, Number(attack.damage || 0));
 

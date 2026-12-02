@@ -82,8 +82,7 @@ function applyAttackOnHitSpecial({ attacker, defender, attack }) {
   }
 
   if (attack.special === "devil_finger_zero_evade") {
-    defender.evade = 0;
-    normalizeEvadeCapState(defender);
+    reduceEvade(defender, defender.evade);
     return `${defender.name} の回避が消滅`;
   }
 

@@ -1,3 +1,5 @@
+import { clampGoldEvadeAtTurnEnd } from "./js_evade_stock.js";
+
 export function createBattleFlow(ctx) {
   function ensureActionState(state) {
     if (!state) return;
@@ -55,43 +57,7 @@ export function createBattleFlow(ctx) {
   }
 
   function clampEvadeToMax(state) {
-    if (!state || typeof state.evadeMax !== "number") return;
-
-    const baseMax = state.evadeMax;
-    const absoluteMax = typeof state.overEvadeAbsoluteMax === "number"
-      ? state.overEvadeAbsoluteMax
-      : 25;
-
-    let clampMax = baseMax;
-
-    if (state.overEvadeMode) {
-      const redCap = typeof state.overEvadeCap === "number"
-        ? state.overEvadeCap
-        : baseMax;
-
-      clampMax = Math.min(Math.max(baseMax, redCap), absoluteMax);
-    }
-
-    if (state.evade > clampMax) {
-      state.evade = clampMax;
-    }
-
-    if (state.evade < 0) {
-      state.evade = 0;
-    }
-
-    if (state.evade <= baseMax) {
-      state.overEvadeMode = false;
-      state.overEvadeCap = baseMax;
-      state.overEvadeBaseMax = baseMax;
-    } else {
-      state.overEvadeMode = true;
-      state.overEvadeCap = clampMax;
-      state.overEvadeBaseMax = baseMax;
-    }
-
-    state.evadeGoldCap = state.overEvadeCap;
-    state.evadeRedCap = state.overEvadeCap;
+    clampGoldEvadeAtTurnEnd(state);
   }
 
   function clampTeamEvadeToMax(team) {

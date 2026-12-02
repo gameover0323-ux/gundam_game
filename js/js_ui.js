@@ -1,3 +1,5 @@
+import { EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
+
 export function showPopup(text) {
   const popup = document.getElementById("popup");
   popup.innerHTML = `
@@ -116,28 +118,12 @@ function getUnitDisplayName(state) {
 
 function getEvadeDisplayHtml(state) {
   if (!state) return "回避:-";
-
   const current = Math.max(0, Number(state.evade || 0));
   const baseMax = Math.max(0, Number(state.evadeMax || 0));
-  const redCap = Math.max(baseMax, Number(state.overEvadeCap || baseMax));
-  const absoluteMax =
-    typeof state.overEvadeAbsoluteMax === "number"
-      ? Math.max(0, Number(state.overEvadeAbsoluteMax))
-      : 25;
-
-  if (current <= baseMax && redCap <= baseMax) {
-    return `回避:${current}/${baseMax}`;
-  }
-
-  if (current >= absoluteMax || redCap >= absoluteMax) {
-    return `回避:<span style="color:#ffd700;">${current}/${absoluteMax}</span>`;
-  }
-
-  if (redCap > baseMax) {
-    return `回避:<span style="color:#ff4444;">${current}/${redCap}</span>`;
-  }
-
-  return `回避:<span style="color:#ff4444;">${current}/${baseMax}</span>`;
+  const value = `${baseMax}/${current}`;
+  if (current >= EVADE_OVER_CAP_LIMIT) return `回避:<span style="color:#ffd700;">${value}</span>`;
+  if (current > baseMax) return `回避:<span style="color:#ff4444;">${value}</span>`;
+  return `回避:${value}`;
 }
 
 function getHpLineHtml(state, unified = false) {
