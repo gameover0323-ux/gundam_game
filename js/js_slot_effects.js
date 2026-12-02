@@ -243,6 +243,16 @@ function resolveLegacyDesc({ desc, actor, ownerPlayer, twoVtwoAdapter }) {
   return result;
 }
 
+// Classify only: no HP, evade, RNG or other battle-state changes.
+export function getSlotEffectKind(slot) {
+  const type = slot?.effect?.type;
+  if (type) return ["attack", "heal", "evade", "custom"].includes(type) ? type : "none";
+  const desc = slot?.desc || "";
+  if (/^回避/.test(desc)) return "evade";
+  if (desc.includes("回復")) return "heal";
+  return /\d+ダメージ/.test(desc) ? "attack" : "none";
+}
+
 export function resolveSlotEffect({
   slot,
   actor,

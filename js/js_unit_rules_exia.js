@@ -10,6 +10,7 @@ import { createAttack } from "./js_battle_system.js";
 function ensureExiaState(state) {
   if (!state) return;
   if (typeof state.exiaSkipNextTurn !== "boolean") state.exiaSkipNextTurn = false;
+  if (typeof state.exiaRestThisTurn !== "boolean") state.exiaRestThisTurn = false;
   if (typeof state.exiaAvalancheLost !== "boolean") state.exiaAvalancheLost = false;
   if (typeof state.exiaAvalancheEscapeUsed !== "boolean") state.exiaAvalancheEscapeUsed = false;
   if (typeof state.exiaRepairGutsUsed !== "boolean") state.exiaRepairGutsUsed = false;
@@ -207,6 +208,7 @@ export function getExiaDerivedState(state) {
   const slots = {};
   const specials = {};
 
+  if (state.exiaRestThisTurn) status.push("このターン行動不能");
   if (state.exiaSkipNextTurn) status.push("次の自分ターン行動不能");
   if (state.exiaAvalancheLost) status.push("アヴァランチ使用権放棄");
   if (state.exiaRepairTransAmPending) status.push("リペアTRANS-AM待機");
@@ -238,6 +240,9 @@ export function canUseExiaSpecial(state, specialKey, context = {}) {
   ensureExiaState(state);
   const special = state.specials?.[specialKey];
   if (!special) return { allowed: false, message: "特殊行動データが見つからない" };
+  if (state.exiaRestThisTurn && special.timing !== "reaction") {
+    return { allowed: false, message: "このターン行動不能" };
+  }
 
   if (special.effectType === "exia_seven_sword") {
     const ev = getRuleEvade(state, context);
@@ -304,6 +309,9 @@ export function executeExiaSpecial(state, specialKey, context = {}) {
   ensureExiaState(state);
   const special = state.specials?.[specialKey];
   if (!special) return { handled: true, redraw: false, message: "特殊行動データが見つからない" };
+  if (state.exiaRestThisTurn && special.timing !== "reaction") {
+    return { handled: true, redraw: false, message: "このターン行動不能" };
+  }
 
   if (special.effectType === "exia_seven_sword") {
     const max = Math.min(7, getRuleEvade(state, context));
@@ -396,56 +404,56 @@ export function executeExiaSpecial(state, specialKey, context = {}) {
   return { handled: false, redraw: false, message: null };
 }
 
-export function onExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
+export function onExiaTurnStart(state, context = {}) {
   ensureExiaState(state);
-
-  if (state.exiaSkipNextTurn) {
-    state.exiaSkipNextTurn = false;
-    return { redraw: true, cancelSlot: true, message: `${state.name} は行動不能` };
+  state.exiaRestThisTurn = state.exiaSkipNextTurn;
+  state.exiaSkipNextTurn = false;
+  const messages = [];
+  if (state.exiaRestThisTurn) {
+    // A unified partner keeps its own ability to use the shared action pool.
+    state.actionCount = 0;
+    messages.push(`${state.name} はこのターン行動不能`);
   }
-
-  state.exiaTurnDamageDealt = 0;
-
-  if (state.exiaRepairTransAmPending) {
+  if (state.exiaRepairTransAmPending && !state.exiaRestThisTurn) {
     state.exiaRepairTransAmPending = false;
     state.exiaRepairTransAmActive = true;
     state.exiaRepairRestAfterBoost = true;
-    return { redraw: true, message: "エクシアリペア TRANS-AM発動" };
+    messages.push("エクシアリペア TRANS-AM発動");
   }
+  const cost = payTransAmTurnCost(state, context);
+  if (cost) messages.push(cost);
+  return { redraw: messages.length > 0, message: messages.join(" / ") || null };
+}
 
-  const transAmMessage = payTransAmTurnCost(state, context);
-  if (transAmMessage) return { redraw: true, message: transAmMessage };
-
-  return { redraw: false, message: null };
+export function onExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
+  ensureExiaState(state);
+  if (state.exiaRestThisTurn) {
+    return { redraw: true, cancelSlot: true, message: `${state.name} は行動不能` };
+  }
+  // Activation during a turn also pays once. Never execute the previous form's slot.
+  const before = state.formId;
+  const message = payTransAmTurnCost(state, context);
+  if (before !== state.formId) {
+    if (!context.isCpuBatchSlotAction) consumeRuleAction(state, 1, context);
+    return { redraw: true, cancelSlot: true, message };
+  }
+  return { redraw: !!message, message };
 }
 
 export function onExiaTurnEnd(state, context = {}) {
   ensureExiaState(state);
-
   const transAmMessage = payTransAmTurnCost(state, context);
-
+  state.exiaRestThisTurn = false;
   state.exiaTransAmCostPaidThisTurn = false;
   state.exiaTransAmExtraActionsThisTurn = 0;
   state.exiaTurnDamageDealt = 0;
-
   if (state.exiaRepairTransAmActive && state.exiaRepairRestAfterBoost) {
     state.exiaRepairTransAmActive = false;
     state.exiaRepairRestAfterBoost = false;
     state.exiaSkipNextTurn = true;
-
-    return {
-      redraw: true,
-      message: transAmMessage
-        ? `${transAmMessage}\nリペアTRANS-AM終了。次の自分ターン行動不能`
-        : "リペアTRANS-AM終了。次の自分ターン行動不能"
-    };
+    return { redraw: true, message: [transAmMessage, "リペアTRANS-AM終了。次の自分ターン行動不能"].filter(Boolean).join(" / ") };
   }
-
-  if (transAmMessage) {
-    return { redraw: true, message: transAmMessage };
-  }
-
-  return { redraw: false, message: null };
+  return { redraw: !!transAmMessage, message: transAmMessage };
 }
 export function onExiaAfterSlotResolved(state, slotNumber, payload = {}) {
   ensureExiaState(state);
@@ -573,26 +581,24 @@ export function modifyExiaTakenDamage(defender, attacker, attack, damage) {
   return { damage, message: null };
 }
 
-export function modifyExiaEvadeAttempt(defender, attacker, attack) {
+export function modifyExiaEvadeAttempt(defender, attacker, attack, context = {}) {
   ensureExiaState(defender);
-
   if (!attack?.cannotEvade) return { handled: false };
-
-  if (defender.formId === "avalanche" && Number(defender.evade || 0) > Number(defender.evadeMax || 0)) {
-    return { handled: false };
+  const ev = getRuleEvade(defender, context);
+  const eligible = defender.formId === "avalanche" && ev > Number(defender.evadeMax || 0)
+    || defender.formId === "avalanche_trans_am" && ev > 0;
+  if (!eligible) return { handled: false };
+  if (ev < Math.max(1, Number(attack.minEvadeRequired || 0))) {
+    return { handled: true, ok: false, message: "回避が足りない" };
   }
-
-  if (defender.formId === "avalanche_trans_am" && Number(defender.evade || 0) > 0) {
-    return { handled: false };
-  }
-
-  return { handled: false };
+  return { handled: true, ok: true, consumeEvade: 1, consumeByAdapter: !!(context.twoVtwoAdapter && context.ownerPlayer), message: null };
 }
 
 export function onExiaResolveChoice(state, pendingChoice, selectedValue, context = {}) {
   ensureExiaState(state);
 
   if (pendingChoice.source === "exia_seven_sword") {
+    if (state.exiaRestThisTurn) return { handled: true, message: "このターン行動不能" };
     if (selectedValue === "cancel") {
       return { handled: true, redraw: false, message: "キャンセル" };
     }

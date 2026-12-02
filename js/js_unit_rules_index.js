@@ -1,5 +1,6 @@
 import {
   getGundamMcDerivedState,
+  canUseGundamMcSpecial,
   executeGundamMcSpecial,
   onGundamMcTurnEnd,
   onGundamMcBeforeSlot,
@@ -105,6 +106,7 @@ import {
   canUseExiaSpecial,
   executeExiaSpecial,
   onExiaTurnEnd,
+  onExiaTurnStart,
   onExiaBeforeSlot,
   onExiaAfterSlotResolved,
   onExiaActionResolved,
@@ -144,6 +146,7 @@ import {
   canUseBarbatosSpecial,
   executeBarbatosSpecial,
   onBarbatosTurnEnd,
+  onBarbatosTurnStart,
   onBarbatosBeforeSlot,
   onBarbatosEnemyBeforeSlot,
   onBarbatosAfterSlotResolved,
@@ -340,6 +343,7 @@ import {
   onCpuExiaActionResolved,
   onCpuExiaDamaged,
   onCpuExiaTurnEnd,
+  onCpuExiaTurnStart,
   modifyCpuExiaTakenDamage,
   modifyCpuExiaEvadeAttempt,
   onCpuExiaResolveChoice
@@ -667,6 +671,7 @@ story_gm: {
   
  gundam_mc: {
     getDerivedState: getGundamMcDerivedState,
+    canUseSpecial: canUseGundamMcSpecial,
     executeSpecial: executeGundamMcSpecial,
     onTurnEnd: onGundamMcTurnEnd,
     onBeforeSlot: onGundamMcBeforeSlot,
@@ -772,6 +777,7 @@ v2_gundam: {
   canUseSpecial: canUseExiaSpecial,
   executeSpecial: executeExiaSpecial,
   onTurnEnd: onExiaTurnEnd,
+  onTurnStart: onExiaTurnStart,
   onBeforeSlot: onExiaBeforeSlot,
   onAfterSlotResolved: onExiaAfterSlotResolved,
   onActionResolved: onExiaActionResolved,
@@ -812,6 +818,7 @@ barbatos: {
   canUseSpecial: canUseBarbatosSpecial,
   executeSpecial: executeBarbatosSpecial,
   onTurnEnd: onBarbatosTurnEnd,
+  onTurnStart: onBarbatosTurnStart,
   onBeforeSlot: onBarbatosBeforeSlot,
   onEnemyBeforeSlot: onBarbatosEnemyBeforeSlot,
   onAfterSlotResolved: onBarbatosAfterSlotResolved,
@@ -945,6 +952,7 @@ cpu_strike_gundam: {
   onActionResolved: onCpuExiaActionResolved,
   onDamaged: onCpuExiaDamaged,
   onTurnEnd: onCpuExiaTurnEnd,
+  onTurnStart: onCpuExiaTurnStart,
   modifyTakenDamage: modifyCpuExiaTakenDamage,
   modifyEvadeAttempt: modifyCpuExiaEvadeAttempt,
   onResolveChoice: onCpuExiaResolveChoice
@@ -983,6 +991,7 @@ cpu_barbatos: {
   onActionResolved: onCpuBarbatosActionResolved,
   onDamaged: onCpuBarbatosDamaged,
   onTurnEnd: onCpuBarbatosTurnEnd,
+  onTurnStart: onBarbatosTurnStart,
   modifyTakenDamage: modifyCpuBarbatosTakenDamage,
   modifyEvadeAttempt: modifyCpuBarbatosEvadeAttempt,
   onResolveChoice: onCpuBarbatosResolveChoice

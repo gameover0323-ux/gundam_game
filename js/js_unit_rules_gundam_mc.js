@@ -108,6 +108,15 @@ export function getGundamMcDerivedState(state) {
   return result;
 }
 
+export function canUseGundamMcSpecial(state, specialKey, context = {}) {
+  if (state.specials?.[specialKey]?.effectType !== "choice_extra_weapon") return { allowed: true };
+  const adapter = getAdapter(context);
+  const owner = getOwnerPlayer(context);
+  const actions = adapter?.getActionCount && owner ? adapter.getActionCount(owner, state) : Number(state.actionCount || 0);
+  const allowed = actions >= 1 && getRuleEvade(state, context) >= 2;
+  return { allowed, message: allowed ? null : "行動権または回避が足りない" };
+}
+
 export function executeGundamMcSpecial(state, specialKey, context = {}) {
   const special = state.specials[specialKey];
 
@@ -263,6 +272,15 @@ export function modifyGundamMcTakenDamage(defender, attacker, attack, damage) {
 
 export function onGundamMcResolveChoice(state, pendingChoice, selectedValue, context = {}) {
   if (pendingChoice.source === "extra_weapon") {
+    const adapter = getAdapter(context);
+    const owner = getOwnerPlayer(context);
+    if (!pendingChoice.slotKeys?.includes(selectedValue) || !state.slots?.[selectedValue]) {
+      return { handled: true, message: "選択値が不正" };
+    }
+    const hasAction = adapter?.canConsumeAction && owner
+      ? adapter.canConsumeAction(owner, state, 1)
+      : Number(state.actionCount || 0) >= 1;
+    if (!hasAction) return { handled: true, message: "行動権が足りない" };
     if (!consumeRuleEvade(state, 2, context)) {
       return {
         handled: true,
@@ -275,6 +293,8 @@ export function onGundamMcResolveChoice(state, pendingChoice, selectedValue, con
   handled: true,
   redraw: true,
   message: null,
+  consumeAction: true,
+  consumeActionCost: 1,
   startSlotAction: {
     slotKey: selectedValue,
     ownerUnitKey: pendingChoice.ownerUnitKey || context.ownerUnitKey || null

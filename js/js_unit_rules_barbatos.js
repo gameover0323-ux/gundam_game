@@ -8,11 +8,12 @@ import {
   normalizeEvadeCapState
 } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
-import { resolveSlotEffect } from "./js_slot_effects.js";
+import { getSlotEffectKind } from "./js_slot_effects.js";
 
 function ensureBarbatosState(state) {
   if (!state) return;
   if (typeof state.barbatosSkipNextTurn !== "boolean") state.barbatosSkipNextTurn = false;
+  if (typeof state.barbatosRestThisTurn !== "boolean") state.barbatosRestThisTurn = false;
   if (typeof state.barbatosAlayaCostResolving !== "boolean") state.barbatosAlayaCostResolving = false;
   if (typeof state.barbatosMaceExReady !== "boolean") state.barbatosMaceExReady = false;
   if (typeof state.barbatosIaidoStock !== "number") state.barbatosIaidoStock = 0;
@@ -236,6 +237,7 @@ export function getBarbatosDerivedState(state) {
   const status = [];
   const slots = {};
 
+  if (state.barbatosRestThisTurn) status.push("このターン行動不能");
   if (state.barbatosSkipNextTurn) status.push("次の自分ターン行動不能");
   if (state.barbatosMaceExReady) status.push("6EX準備完了");
   if (state.barbatosIaidoStock > 0) status.push(`居合待ち:${state.barbatosIaidoStock}`);
@@ -265,6 +267,7 @@ export function canUseBarbatosSpecial(state, specialKey, context = {}) {
 
   const special = state.specials?.[specialKey];
   if (!special) return { allowed: false, message: "特殊行動データが見つからない" };
+  if (state.barbatosRestThisTurn && special.timing !== "reaction") return { allowed: false, message: "このターン行動不能" };
 
   if (special.effectType === "barbatos_alaya_orbit") {
     const hp = getRuleHp(state, context);
@@ -324,6 +327,7 @@ export function executeBarbatosSpecial(state, specialKey, context = {}) {
 
   const special = state.specials?.[specialKey];
   if (!special) return { handled: true, redraw: false, message: "特殊行動データが見つからない" };
+  if (state.barbatosRestThisTurn && special.timing !== "reaction") return { handled: true, message: "このターン行動不能" };
 
   if (special.effectType === "barbatos_alaya_orbit") {
     if (getRuleHp(state, context) <= 5) {
@@ -493,23 +497,20 @@ export function executeBarbatosSpecial(state, specialKey, context = {}) {
   return { handled: false, redraw: false, message: null };
 }
 
-export function onBarbatosBeforeSlot(state, rolledSlotNumber, context = {}) {
+export function onBarbatosTurnStart(state) {
   ensureBarbatosState(state);
-
-  if (state.barbatosSkipNextTurn) {
-    if (state.barbatosAlayaCostResolving && context.isForcedSlotAction) {
-      return { redraw: false, message: null };
-    }
-
-    state.barbatosSkipNextTurn = false;
-
-    return {
-      redraw: true,
-      cancelSlot: true,
-      message: `${state.name} は行動不能`
-    };
+  state.barbatosRestThisTurn = state.barbatosSkipNextTurn;
+  state.barbatosSkipNextTurn = false;
+  if (state.barbatosRestThisTurn) {
+    state.actionCount = 0;
+    return { redraw: true, message: `${state.name} はこのターン行動不能` };
   }
+  return { redraw: false, message: null };
+}
 
+export function onBarbatosBeforeSlot(state) {
+  ensureBarbatosState(state);
+  if (state.barbatosRestThisTurn) return { redraw: true, cancelSlot: true, message: `${state.name} は行動不能` };
   return { redraw: false, message: null };
 }
 
@@ -518,14 +519,7 @@ export function onBarbatosEnemyBeforeSlot(state, rolledSlotNumber, context = {})
 
   const enemy = context.enemyState;
   const enemySlot = enemy?.slots?.[context.enemyRolledSlotKey];
-  const kind = enemySlot
-    ? resolveSlotEffect({
-        slot: enemySlot,
-        actor: enemy,
-        ownerPlayer: context.enemyPlayer,
-        twoVtwoAdapter: context.twoVtwoAdapter || null
-      }).kind
-    : null;
+  const kind = enemySlot ? getSlotEffectKind(enemySlot) : null;
 
   if (state.barbatosIaidoStock > 0) {
     if (kind === "attack") {
@@ -767,6 +761,7 @@ export function modifyBarbatosEvadeAttempt(defender, attacker, attack, context =
 
 export function onBarbatosTurnEnd(state) {
   ensureBarbatosState(state);
+  state.barbatosRestThisTurn = false;
 
   state.barbatosIaidoNegateContextId = "";
   state.barbatosExtraArmorActive = false;
@@ -779,6 +774,7 @@ export function onBarbatosResolveChoice(state, pendingChoice, selectedValue, con
   ensureBarbatosState(state);
 
   if (pendingChoice.source === "barbatos_alaya_cost") {
+    if (state.barbatosRestThisTurn) return { handled: true, message: "このターン行動不能" };
     const slotKey = selectedValue;
 
     if (!state.slots?.[slotKey]) {

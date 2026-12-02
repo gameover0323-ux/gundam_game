@@ -1,6 +1,7 @@
 import {
   getExiaDerivedState,
   onExiaBeforeSlot,
+  onExiaTurnStart,
   onExiaAfterSlotResolved,
   onExiaActionResolved,
   onExiaDamaged,
@@ -12,6 +13,8 @@ import {
 
 import {
   setForm,
+  applyUnitDerivedState,
+  getSlotByKey,
   reduceEvade,
   normalizeEvadeCapState
 } from "./js_unit_runtime.js";
@@ -213,32 +216,6 @@ function activateCpuShield(state, messages) {
   addLog(messages, "CPUエクシア：ダメージ半減");
 }
 
-function payTransAmTurnCost(state, messages) {
-  if (state.exiaTransAmCostPaidThisTurn) return false;
-  if (state.formId !== "trans_am" && state.formId !== "avalanche_trans_am") return false;
-
-  state.exiaTransAmCostPaidThisTurn = true;
-  state.hp = Number(state.hp || 0) - 50;
-
-  if (state.hp > 0) {
-    addLog(messages, "CPUエクシア：TRANS-AM自壊 HP-50");
-    return false;
-  }
-
-  state.hp = 1;
-
-  if (state.formId === "trans_am") {
-    changeForm(state, "base", { preserveHp: true, preserveEvade: true });
-    addLog(messages, "CPUエクシア：自壊寸前で通常エクシアへ戻る。次ターン行動不能");
-  } else {
-    changeForm(state, "avalanche", { preserveHp: true, preserveEvade: true });
-    addLog(messages, "CPUアヴァランチTRANS-AM：自壊寸前でアヴァランチへ戻る。次ターン行動不能");
-  }
-
-  state.exiaSkipNextTurn = true;
-  return true;
-}
-
 export function getCpuExiaDerivedState(state) {
   ensureCpuExiaState(state);
   const derived = getExiaDerivedState(state) || {};
@@ -280,26 +257,10 @@ export function onCpuExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
 
   const messages = [];
 
-  if (state.exiaSkipNextTurn) {
-    state.exiaSkipNextTurn = false;
-    return {
-      redraw: true,
-      cancelSlot: true,
-      message: "CPUエクシアは行動不能"
-    };
-  }
-
-  state.exiaTurnDamageDealt = 0;
-  state.cpuExiaUsedIamGundamThisTurn = false;
-
-  const selfDestroyed = payTransAmTurnCost(state, messages);
-  if (selfDestroyed) {
-    return {
-      redraw: true,
-      cancelSlot: true,
-      message: messages.join(" / ")
-    };
-  }
+  const base = onExiaBeforeSlot(state, rolledSlotNumber, context);
+  if (base.cancelSlot) return base;
+  addLog(messages, base.message);
+  const initialForm = state.formId;
 
   let replaceSlotAction = null;
 
@@ -323,6 +284,17 @@ export function onCpuExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
     cpuAvalancheTransAmExtraActions(state, messages);
   }
 
+  if (state.formId !== initialForm && !replaceSlotAction) {
+    const upkeep = onExiaBeforeSlot(state, rolledSlotNumber, context);
+    addLog(messages, upkeep.message);
+    if (upkeep.cancelSlot || getActionCount(state) <= 0) {
+      return { redraw: true, cancelSlot: true, message: messages.join(" / ") };
+    }
+    applyUnitDerivedState(state);
+    const slot = getSlotByKey(state, context.slotKey);
+    if (!slot) return { redraw: true, cancelSlot: true, message: messages.join(" / ") };
+    replaceSlotAction = { slotKey: context.slotKey, slotData: slot };
+  }
   return {
     redraw: messages.length > 0,
     message: messages.join(" / ") || null,
@@ -376,14 +348,15 @@ export function onCpuExiaDamaged(defender, attacker, context = {}) {
   return onExiaDamaged(defender, attacker, context);
 }
 
+export function onCpuExiaTurnStart(state, context = {}) {
+  ensureCpuExiaState(state);
+  state.cpuExiaUsedIamGundamThisTurn = false;
+  return onExiaTurnStart(state, context);
+}
+
 export function onCpuExiaTurnEnd(state, context = {}) {
   ensureCpuExiaState(state);
-
-  state.exiaTransAmCostPaidThisTurn = false;
-  state.exiaTransAmExtraActionsThisTurn = 0;
-  state.exiaTurnDamageDealt = 0;
   state.cpuExiaUsedIamGundamThisTurn = false;
-
   return onExiaTurnEnd(state, context);
 }
 
@@ -426,19 +399,6 @@ export function modifyCpuExiaTakenDamage(defender, attacker, attack, damage) {
 
 export function modifyCpuExiaEvadeAttempt(defender, attacker, attack, context = {}) {
   ensureCpuExiaState(defender);
-
-  if (!attack?.cannotEvade) {
-    return modifyExiaEvadeAttempt(defender, attacker, attack, context);
-  }
-
-  if (defender.formId === "avalanche" && Number(defender.evade || 0) > Number(defender.evadeMax || 0)) {
-    return { handled: false };
-  }
-
-  if (defender.formId === "avalanche_trans_am" && Number(defender.evade || 0) > 0) {
-    return { handled: false };
-  }
-
   return modifyExiaEvadeAttempt(defender, attacker, attack, context);
 }
 
