@@ -899,6 +899,7 @@ if (result.kind === "attack") {
     const specialContextBase = {
       ownerPlayer,
       enemyPlayer: ctx.getOpponentPlayer(ownerPlayer),
+      enemyState: ctx.getPlayerState(ctx.getOpponentPlayer(ownerPlayer)),
       ownerUnitKey: scopedOwnerUnitKey,
       currentAttackContext: scopedCurrentAttackContext,
       currentAttack: scopedCurrentAttack,

@@ -92,6 +92,7 @@ export function createSpecialActionController(ctx) {
       const availability = ctx.executeUnitCanUseSpecial(actor, resolvedSpecialKey, {
         ownerPlayer: playerKey,
         enemyPlayer: ctx.getOpponentPlayer(playerKey),
+        enemyState: ctx.getPlayerState(ctx.getOpponentPlayer(playerKey)),
         ownerUnitKey: scope.ownerUnitKey,
         currentAttackContext: scopedContext,
         currentAttack: scopedAttack,
@@ -121,6 +122,7 @@ export function createSpecialActionController(ctx) {
       () => ctx.executeUnitCanUseSpecial(actor, resolvedSpecialKey, {
         ownerPlayer: playerKey,
         enemyPlayer: ctx.getOpponentPlayer(playerKey),
+        enemyState: ctx.getPlayerState(ctx.getOpponentPlayer(playerKey)),
         ownerUnitKey: scope.ownerUnitKey,
         currentAttackContext: scopedContext,
         currentAttack: scopedAttack,

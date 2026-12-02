@@ -35,7 +35,7 @@ export const unicorn_gundam = {
         slot2: { label: "回避 +3", desc: "回避ストック+3", effect: { type: "evade", amount: 3 } },
         slot3: { label: "回復 90", desc: "HP90回復", effect: { type: "heal", amount: 90 } },
         slot4: { label: "波動 0ダメージ", desc: "0ダメージ。ヒット時、強化形態の場合通常形態に戻す。さらに行動権+1。サイコミュ属性", effect: { type: "attack", damage: 0, count: 1, attackType: "shoot", psychommu: true, special: "unicorn_wave" } },
-        slot5: { label: "ビームマグナム 130ダメージ", desc: "130ダメージ。ヒット時、相手の回避を強制的に1消費する。0の時はマイナス値。射撃、ビーム", effect: { type: "attack", damage: 130, count: 1, attackType: "shoot", beam: true, special: "unicorn_beam_magnum_minus" } },
+        slot5: { label: "ビームマグナム 130ダメージ", desc: "130ダメージ。ヒット時、相手の回避を強制的に1消費する。0未満にはならない。射撃、ビーム", effect: { type: "attack", damage: 130, count: 1, attackType: "shoot", beam: true, special: "unicorn_beam_magnum_minus" } },
         slot6: { label: "乱撃", desc: "40ダメージ×回避保持数。格闘", effect: { type: "custom", effectId: "unicorn_rush" } }
       },
       specials: [
@@ -55,7 +55,7 @@ export const unicorn_gundam = {
       slots: {
         slot1: { label: "回復 150", desc: "HP150回復", effect: { type: "heal", amount: 150 } },
         slot2: { label: "回避所持数倍加", desc: "回避所持数を倍加する。", effect: { type: "custom", effectId: "unicorn_double_evade" } },
-        slot3: { label: "ビームマグナム 150ダメージ", desc: "150ダメージ。ヒット時、相手の回避を強制的に1消費する。0の時はマイナス値。射撃、ビーム", effect: { type: "attack", damage: 150, count: 1, attackType: "shoot", beam: true, special: "unicorn_beam_magnum_minus" } },
+        slot3: { label: "ビームマグナム 150ダメージ", desc: "150ダメージ。ヒット時、相手の回避を強制的に1消費する。0未満にはならない。射撃、ビーム", effect: { type: "attack", damage: 150, count: 1, attackType: "shoot", beam: true, special: "unicorn_beam_magnum_minus" } },
         slot4: { label: "ビームガトリング 20ダメージ×10回", desc: "20ダメージ×10回。射撃、ビーム", effect: { type: "attack", damage: 20, count: 10, attackType: "shoot", beam: true } },
         slot5: { label: "ソフトチェストタッチ 40ダメージ×5回", desc: "40ダメージ×5回。フルヒット時追撃100ダメージ。格闘", effect: { type: "attack", damage: 40, count: 5, attackType: "melee", special: "unicorn_soft_chest_touch" } },
         slot6: { label: "光 0ダメージ", desc: "0ダメージ。ヒット時、相手の回避が0になり、強制的に強化形態を解除。さらに行動権+2、5ターン間相手の攻撃ダメージを半減する。サイコミュ属性", effect: { type: "attack", damage: 0, count: 1, attackType: "shoot", psychommu: true, special: "unicorn_light" } }
@@ -65,7 +65,7 @@ export const unicorn_gundam = {
         { name: "心の光", effectType: "unicorn_heart_light", timing: "passive", desc: "各形態の特殊行動2の数値=この形態の強化ターン。この形態への変化は強化属性/強化形態として扱われない。", actionType: "auto" },
         { name: "武装変更", effectType: "unicorn_weapon_change", timing: "self", desc: "行動前に3、4を3EX、4EXに自由に変更できる。", actionType: "instant" },
         { name: "シールドファンネル", effectType: "unicorn_shield_funnel", timing: "attack", desc: "被弾時75%で自動半減。自分のターンの時は回避を1消費して30ダメージ射撃攻撃。", actionType: "instant" },
-        { name: "亡霊は暗黒に帰れ！", effectType: "unicorn_ghost_return", timing: "self", desc: "消費前の回避所持数と特殊行動2保持数で威力計算後、両方0にして解放出力ビームトンファーを放つ。", actionType: "instant" }
+        { name: "亡霊は暗黒に帰れ！", effectType: "unicorn_ghost_return", timing: "self", desc: "消費前の回避所持数と特殊行動2保持数で威力計算後、両方0にして覚醒を解除し、解放出力ビームトンファーを放つ。", actionType: "instant" }
       ]
     }
   }

@@ -493,6 +493,11 @@ export function setStateEffect(state, effectId, effectData = {}) {
     ...effectData
   };
 
+  // A fresh boost activation has a deterministic, snapshot-safe identity.
+  if (effectData.boost === true) {
+    state.boostActivationSeq = Number(state.boostActivationSeq || 0) + 1;
+    state.stateEffects[effectId].boostActivationId = state.boostActivationSeq;
+  }
   return state.stateEffects[effectId];
 }
 
@@ -732,6 +737,10 @@ export function applyUnitDerivedState(state, context = {}) {
   }
 
   applyDerivedStateResult(state, derived);
+  const light = getStateEffect(state, "unicorn_light_damage_half");
+  if (light && light.turns > 0) {
+    state.statusList.push(`光：攻撃ダメージ半減 残${light.turns}ターン`);
+  }
 }
 
 export function executeUnitSpecial(state, specialKey, context = {}) {
@@ -792,8 +801,14 @@ export function executeUnitTurnEnd(state, context = {}) {
   const beforeMode = state.overEvadeMode;
   const rules = unitRulesMap[state.unitId];
   const result = rules && rules.onTurnEnd ? rules.onTurnEnd(state, context) : { redraw: false, message: null };
+  // Tick only this cross-unit debuff; unit-specific effects retain their own timers.
+  const light = getStateEffect(state, "unicorn_light_damage_half");
+  if (light) {
+    light.turns -= 1;
+    if (light.turns <= 0) clearStateEffect(state, "unicorn_light_damage_half");
+  }
   clampGoldEvadeAtTurnEnd(state);
-  const changed = beforeEvade !== state.evade || beforeCap !== state.overEvadeCap || beforeMode !== state.overEvadeMode;
+  const changed = !!light || beforeEvade !== state.evade || beforeCap !== state.overEvadeCap || beforeMode !== state.overEvadeMode;
   return { ...result, redraw: !!result.redraw || changed };
 }
 
@@ -906,11 +921,26 @@ export function executeUnitOnDamaged(defender, attacker, context = {}) {
 }
 
 export function executeUnitModifyTakenDamage(defender, attacker, attack, damage, context = {}) {
+  // In unified 2on2, use the unit that owns this attack, not the selected unit.
+  const attackContext = context.currentAttackContext;
+  const ownerPlayer = attack?.ownerPlayer || attackContext?.ownerPlayer || context.attackerPlayer;
+  const ownerUnitKey = attack?.ownerUnitKey || attackContext?.ownerUnitKey;
+  const ownerTeam = ownerPlayer && context.twoVtwoAdapter?.getOwnerTeam?.(ownerPlayer);
+  const source = (ownerUnitKey && ownerTeam?.[ownerUnitKey]) || attacker;
+  const light = source?.stateEffects?.unicorn_light_damage_half;
+  const weakened = !!light && Number(light.turns || 0) > 0;
+  const outgoingDamage = weakened ? Math.floor(damage / 2) : damage;
   const rules = unitRulesMap[defender.unitId];
-  if (rules && rules.modifyTakenDamage) {
-    return rules.modifyTakenDamage(defender, attacker, attack, damage, context);
-  }
-  return { damage, message: null };
+  const result = rules && rules.modifyTakenDamage
+    ? rules.modifyTakenDamage(defender, attacker, attack, outgoingDamage, context)
+    : { damage: outgoingDamage, message: null };
+  if (!weakened) return result;
+  if (typeof result === "number") return result;
+  return {
+    ...(result || {}),
+    damage: typeof result?.damage === "number" ? result.damage : outgoingDamage,
+    message: ["光：攻撃ダメージ半減", result?.message].filter(Boolean).join("\n")
+  };
 }
 
 export function addPendingAttack(state, pendingAttack) {

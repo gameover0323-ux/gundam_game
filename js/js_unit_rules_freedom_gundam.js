@@ -399,3 +399,9 @@ export function modifyFreedomEvadeAttempt(defender, attacker, attack, context = 
 export function onFreedomResolveChoice(state, pendingChoice, selectedValue, context = {}) {
   return { handled: false, redraw: false, message: null };
 }
+
+export function onFreedomDispelBoostState(state) {
+  if (state.formId !== "seed" && !getSeedEffect(state)) return { handled: true, changed: false };
+  exitSeed(state);
+  return { handled: true, changed: true, message: "S.E.E.D.覚醒解除" };
+}

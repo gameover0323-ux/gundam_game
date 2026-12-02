@@ -1,6 +1,7 @@
 import {
   setForm,
   getStateEffect,
+  getBoostStateEffects,
   setStateEffect,
   clearStateEffect,
   reduceEvade,
@@ -16,6 +17,26 @@ function ensureUnicornState(state) {
   if (typeof state.unicornResonanceStock !== "number") state.unicornResonanceStock = 0;
   if (typeof state.unicornShieldCount !== "number") state.unicornShieldCount = 3;
   if (typeof state.unicornWeaponExMode !== "boolean") state.unicornWeaponExMode = false;
+}
+
+function findResonanceActivation(state, context = {}) {
+  const enemyPlayer = getEnemyPlayer(context);
+  const team = enemyPlayer && getAdapter(context)?.getOwnerTeam?.(enemyPlayer);
+  const targets = team
+    ? [["unit1", team.unit1], ["unit2", team.unit2]]
+    : [["single", context.enemyState]];
+  for (const [unitKey, target] of targets) {
+    if (!target || target.isDefeated || Number(target.hp || 0) <= 0) continue;
+    for (const effect of getBoostStateEffects(target)) {
+      if (typeof effect.turns === "number" && effect.turns <= 0) continue;
+      const key = `${enemyPlayer || "enemy"}:${unitKey}:${effect.id}`;
+      const activation = Number(effect.boostActivationId || 0);
+      if (state.unicornUsedResonanceActivations?.[key] !== activation) {
+        return { key, activation };
+      }
+    }
+  }
+  return null;
 }
 
 function isDestroy(state) {
@@ -185,6 +206,8 @@ function enterAwaken(state) {
     preserveEvade: true
   });
 
+  const ntd = getStateEffect(state, "unicorn_ntd");
+  if (ntd) ntd.boost = false;
   setStateEffect(state, "unicorn_awaken", {
     turns,
     skipNextTick: true,
@@ -201,6 +224,8 @@ function returnToDestroy(state) {
   });
 
   clearStateEffect(state, "unicorn_awaken");
+  const ntd = getStateEffect(state, "unicorn_ntd");
+  if (ntd) ntd.boost = true;
   state.unicornWeaponExMode = false;
 }
 
@@ -366,10 +391,15 @@ export function canUseUnicornSpecial(state, specialKey, context = {}) {
     };
   }
 
-  if (
-    special.effectType === "unicorn_resonance" ||
-    special.effectType === "unicorn_awaken_try"
-  ) {
+  if (special.effectType === "unicorn_resonance") {
+    if (state.unicornResonanceStock <= 0) {
+      return { allowed: false, message: "特殊行動2の保持数がありません" };
+    }
+    const activation = findResonanceActivation(state, context);
+    return { allowed: !!activation, message: activation ? null : "未使用の相手の強化発動がありません" };
+  }
+
+  if (special.effectType === "unicorn_awaken_try") {
     return {
       allowed: state.unicornResonanceStock > 0,
       message: state.unicornResonanceStock > 0 ? null : "特殊行動2の保持数がありません"
@@ -440,6 +470,12 @@ export function executeUnicornSpecial(state, specialKey, context = {}) {
       };
     }
 
+    const activation = findResonanceActivation(state, context);
+    if (!activation) {
+      return { handled: true, redraw: false, message: "未使用の相手の強化発動がありません" };
+    }
+    if (!state.unicornUsedResonanceActivations) state.unicornUsedResonanceActivations = {};
+    state.unicornUsedResonanceActivations[activation.key] = activation.activation;
     state.unicornResonanceStock -= 1;
 
     if (Math.random() < 0.5) {
@@ -514,6 +550,7 @@ export function executeUnicornSpecial(state, specialKey, context = {}) {
 
     zeroOwnRuleEvade(state, context);
     state.unicornResonanceStock = 0;
+    returnToDestroy(state);
 
     return {
       handled: true,
@@ -523,7 +560,7 @@ export function executeUnicornSpecial(state, specialKey, context = {}) {
         ignoreReduction: true,
         source: "亡霊は暗黒に帰れ！"
       }),
-      message: `解放出力ビームトンファー：${damage}ダメージ`
+      message: `解放出力ビームトンファー：${damage}ダメージ。覚醒終了`
     };
   }
 
@@ -636,7 +673,8 @@ export function onUnicornActionResolved(attacker, defender, context = {}) {
 
       setStateEffect(defender, "unicorn_light_damage_half", {
         turns: 5,
-        skipNextTick: true
+        skipNextTick: false,
+        boost: false
       });
     }
 
@@ -733,10 +771,6 @@ export function modifyUnicornTakenDamage(defender, attacker, attack, damage) {
   }
 
   let finalDamage = damage;
-
-  if (getStateEffect(defender, "unicorn_light_damage_half")) {
-    finalDamage = Math.floor(finalDamage / 2);
-  }
 
   if (isAwaken(defender) && Math.random() < 0.75 && !attack.ignoreReduction) {
     finalDamage = Math.floor(finalDamage / 2);

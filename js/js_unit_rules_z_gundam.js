@@ -640,3 +640,9 @@ export function modifyZGundamTakenDamage(defender, attacker, attack, damage) {
     message: null
   };
 }
+
+export function onZGundamDispelBoostState(state) {
+  if (state.formId !== "bio" && !getStateEffect(state, "z_biosensor")) return { handled: true, changed: false };
+  const changed = endBiosensor(state);
+  return { handled: true, changed, message: changed ? "バイオセンサー解除" : null };
+}

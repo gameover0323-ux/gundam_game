@@ -1,4 +1,4 @@
-import { setForm } from "./js_unit_runtime.js";
+import { setForm, setStateEffect, clearStateEffect } from "./js_unit_runtime.js";
 
 function ensureJeganState(state) {
   if (!state) return;
@@ -207,10 +207,12 @@ function zeroEnemyRuleEvade(defender, context) {
 }
 
 function changeForm(state, formId, options = {}) {
-  setForm(state, formId, {
+  const changed = setForm(state, formId, {
     preserveHp: options.preserveHp !== false,
     preserveEvade: options.preserveEvade !== false
   });
+  if (changed && formId !== "stark") clearStateEffect(state, "jegan_stark_change");
+  if (changed && formId !== "escort") clearStateEffect(state, "jegan_escort_change");
 }
 
 function hasSupportFirePending(state) {
@@ -958,13 +960,12 @@ export function onJeganAfterSlotResolved(state, slotNumber, context = {}) {
 
   if (effectId === "jegan_change_stark") {
     state.jeganStarkTurns = 5;
-    state.stateEffects.jegan_stark_change = {
-      id: "jegan_stark_change",
+    setStateEffect(state, "jegan_stark_change", {
       turns: 5,
       boost: true,
       boostType: "form_change",
       boostName: "スタークジェガン換装"
-    };
+    });
 
     changeForm(state, "stark");
 
@@ -976,13 +977,12 @@ export function onJeganAfterSlotResolved(state, slotNumber, context = {}) {
 
   if (effectId === "jegan_change_escort") {
     state.jeganEscortTurns = 5;
-    state.stateEffects.jegan_escort_change = {
-      id: "jegan_escort_change",
+    setStateEffect(state, "jegan_escort_change", {
       turns: 5,
       boost: true,
       boostType: "form_change",
       boostName: "エスコートタイプ換装"
-    };
+    });
 
     changeForm(state, "escort");
 
@@ -1231,4 +1231,20 @@ export function onJeganResolveChoice(state, pendingChoice, selectedValue, contex
     redraw: false,
     message: null
   };
+}
+
+export function onJeganDispelBoostState(state) {
+  const form = state.formId;
+  if (form !== "stark" && form !== "escort") return { handled: true, changed: false };
+  if (form === "stark") {
+    state.jeganStarkTurns = 0;
+    if (state.jeganStarkLimiterActive) {
+      state.jeganStarkLimiterActive = false;
+      state.jeganLimiterRestTurns = 1;
+    }
+  } else {
+    state.jeganEscortTurns = 0;
+  }
+  changeForm(state, "base");
+  return { handled: true, changed: true, message: "時限換装解除" };
 }

@@ -168,6 +168,8 @@ function enterAwaken(state) {
     preserveEvade: true
   });
 
+  const ntd = getStateEffect(state, "unicorn_ntd");
+  if (ntd) ntd.boost = false;
   setStateEffect(state, "unicorn_awaken", {
     turns,
     skipNextTick: true,
@@ -182,6 +184,8 @@ function returnToDestroy(state) {
   });
 
   clearStateEffect(state, "unicorn_awaken");
+  const ntd = getStateEffect(state, "unicorn_ntd");
+  if (ntd) ntd.boost = true;
   state.unicornWeaponExMode = false;
 }
 
@@ -447,7 +451,8 @@ export function onCpuUnicornActionResolved(attacker, defender, context = {}) {
 
       setStateEffect(defender, "unicorn_light_damage_half", {
         turns: 5,
-        skipNextTick: true
+        skipNextTick: false,
+        boost: false
       });
     }
 
@@ -492,10 +497,6 @@ export function modifyCpuUnicornTakenDamage(defender, attacker, attack, damage) 
   }
 
   let finalDamage = damage;
-
-  if (getStateEffect(defender, "unicorn_light_damage_half")) {
-    finalDamage = Math.floor(finalDamage / 2);
-  }
 
   if (!isDestroy(defender) && !isAwaken(defender) && Math.random() < 0.1) {
     finalDamage = Math.floor(finalDamage / 2);

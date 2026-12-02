@@ -1,7 +1,9 @@
 import {
   setForm,
   doubleEvadeRedCap,
-  normalizeEvadeCapState
+  normalizeEvadeCapState,
+  setStateEffect,
+  clearStateEffect
 } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
 
@@ -132,6 +134,8 @@ function enterScoreSix(state) {
   });
 
   state.aerialScoreSixTurns = 6;
+  // The existing aerialScoreSixTurns is the sole duration counter.
+  setStateEffect(state, "aerial_score_six_boost", { boost: true, boostType: "score_six", boostName: "パーメットスコア・シックス" });
   state.aerialScoreSixJustActivated = true;
   state.aerialCompositeShieldCount = Math.min(3, Number(state.aerialCompositeShieldCount || 0) + 1);
 
@@ -141,6 +145,7 @@ function enterScoreSix(state) {
 }
 
 function exitScoreSix(state) {
+  clearStateEffect(state, "aerial_score_six_boost");
   state.aerialScoreSixTurns = 0;
   state.aerialScoreSixJustActivated = false;
   state.aerialScoreSixTurnTicked = false;
@@ -536,4 +541,10 @@ export function modifyAerialEvadeAttempt() {
 
 export function onAerialResolveChoice() {
   return { handled: false, redraw: false, message: null };
+}
+
+export function onAerialDispelBoostState(state) {
+  if (state.formId !== "score_six") return { handled: true, changed: false };
+  exitScoreSix(state);
+  return { handled: true, changed: true, message: "スコアシックス解除" };
 }

@@ -20,7 +20,8 @@ import {
   onZGundamAfterSlotResolved,
   onZGundamActionResolved,
   onZGundamDamaged,
-  modifyZGundamTakenDamage
+  modifyZGundamTakenDamage,
+  onZGundamDispelBoostState
 } from "./js_unit_rules_z_gundam.js";
 
 import {
@@ -34,7 +35,8 @@ import {
   onShiningActionResolved,
   onShiningDamaged,
   modifyShiningTakenDamage,
-  onShiningResolveChoice
+  onShiningResolveChoice,
+  onShiningDispelBoostState
 } from "./js_unit_rules_shining_gundam.js";
 
 import {
@@ -95,7 +97,8 @@ import {
   onFreedomTurnEnd,
   modifyFreedomTakenDamage,
   modifyFreedomEvadeAttempt,
-  onFreedomResolveChoice
+  onFreedomResolveChoice,
+  onFreedomDispelBoostState
 } from "./js_unit_rules_freedom_gundam.js";
 
 import {
@@ -162,7 +165,8 @@ import {
   onAerialDamaged,
   modifyAerialTakenDamage,
   modifyAerialEvadeAttempt,
-  onAerialResolveChoice
+  onAerialResolveChoice,
+  onAerialDispelBoostState
 } from "./js_unit_rules_aerial.js";
 
 import {
@@ -177,7 +181,8 @@ import {
   onJeganDamaged,
   modifyJeganTakenDamage,
   modifyJeganEvadeAttempt,
-  onJeganResolveChoice
+  onJeganResolveChoice,
+  onJeganDispelBoostState
 } from "./js_unit_rules_jegan_d_type.js";
 import {
   getZudahDerivedState,
@@ -681,8 +686,9 @@ story_gm: {
     onAfterSlotResolved: onZGundamAfterSlotResolved,
     onActionResolved: onZGundamActionResolved,
     onDamaged: onZGundamDamaged,
-    modifyTakenDamage: modifyZGundamTakenDamage
-  },
+    modifyTakenDamage: modifyZGundamTakenDamage,
+  onDispelBoostState: onZGundamDispelBoostState
+},
   
   shining_gundam: {
     getDerivedState: getShiningDerivedState,
@@ -695,8 +701,9 @@ story_gm: {
     onActionResolved: onShiningActionResolved,
     onDamaged: onShiningDamaged,
     modifyTakenDamage: modifyShiningTakenDamage,
-    onResolveChoice: onShiningResolveChoice
-  },
+    onResolveChoice: onShiningResolveChoice,
+  onDispelBoostState: onShiningDispelBoostState
+},
 
   wing_zero: {
     getDerivedState: getWingZeroDerivedState,
@@ -757,7 +764,8 @@ v2_gundam: {
   onDamaged: onFreedomDamaged,
   modifyTakenDamage: modifyFreedomTakenDamage,
   modifyEvadeAttempt: modifyFreedomEvadeAttempt,
-  onResolveChoice: onFreedomResolveChoice
+  onResolveChoice: onFreedomResolveChoice,
+  onDispelBoostState: onFreedomDispelBoostState
 },
   exia: {
   getDerivedState: getExiaDerivedState,
@@ -825,7 +833,8 @@ aerial: {
   onDamaged: onAerialDamaged,
   modifyTakenDamage: modifyAerialTakenDamage,
   modifyEvadeAttempt: modifyAerialEvadeAttempt,
-  onResolveChoice: onAerialResolveChoice
+  onResolveChoice: onAerialResolveChoice,
+  onDispelBoostState: onAerialDispelBoostState
 },
   
   zudah: {
@@ -861,7 +870,8 @@ cpu_gundam_mc: {
   onAfterSlotResolved: onCpuZGundamAfterSlotResolved,
   onActionResolved: onCpuZGundamActionResolved,
   modifyTakenDamage: modifyCpuZGundamTakenDamage,
-  modifyEvadeAttempt: modifyCpuZGundamEvadeAttempt
+  modifyEvadeAttempt: modifyCpuZGundamEvadeAttempt,
+  onDispelBoostState: onZGundamDispelBoostState
 },
   
   cpu_shining_gundam: {
@@ -873,7 +883,8 @@ cpu_gundam_mc: {
   onDamaged: onCpuShiningDamaged,
   modifyTakenDamage: modifyCpuShiningTakenDamage,
   modifyEvadeAttempt: modifyCpuShiningEvadeAttempt,
-  getExtraWeaponResult: getCpuShiningExtraWeaponResult
+  getExtraWeaponResult: getCpuShiningExtraWeaponResult,
+  onDispelBoostState: onShiningDispelBoostState
 },
   cpu_wing_zero: {
   getDerivedState: getCpuWingZeroDerivedState,
@@ -923,7 +934,8 @@ cpu_strike_gundam: {
   modifyTakenDamage: modifyCpuFreedomTakenDamage,
   modifyEvadeAttempt: modifyCpuFreedomEvadeAttempt,
   onResolveChoice: onCpuFreedomResolveChoice,
-  getExtraWeaponResult: getCpuFreedomExtraWeaponResult
+  getExtraWeaponResult: getCpuFreedomExtraWeaponResult,
+  onDispelBoostState: onFreedomDispelBoostState
 },
   
   cpu_exia: {
@@ -945,7 +957,8 @@ cpu_unicorn_gundam: {
   onActionResolved: onCpuUnicornActionResolved,
   onTurnEnd: onCpuUnicornTurnEnd,
   modifyTakenDamage: modifyCpuUnicornTakenDamage,
-  modifyEvadeAttempt: modifyCpuUnicornEvadeAttempt
+  modifyEvadeAttempt: modifyCpuUnicornEvadeAttempt,
+  onDispelBoostState: onUnicornDispelBoostState
 },
 
 cpu_g_self: {
@@ -987,7 +1000,8 @@ cpu_aerial: {
   modifyTakenDamage: modifyCpuAerialTakenDamage,
   modifyEvadeAttempt: modifyCpuAerialEvadeAttempt,
   onResolveChoice: onCpuAerialResolveChoice,
-  getExtraWeaponResult: getCpuAerialExtraWeaponResult
+  getExtraWeaponResult: getCpuAerialExtraWeaponResult,
+  onDispelBoostState: onAerialDispelBoostState
 },
   
 cpu_jegan_d_type: {
@@ -1000,8 +1014,9 @@ cpu_jegan_d_type: {
     onTurnEnd: onCpuJeganTurnEnd,
     modifyTakenDamage: modifyCpuJeganTakenDamage,
     modifyEvadeAttempt: modifyCpuJeganEvadeAttempt,
-    onResolveChoice: onCpuJeganResolveChoice
-  },
+    onResolveChoice: onCpuJeganResolveChoice,
+  onDispelBoostState: onJeganDispelBoostState
+},
 cpu_zudah: {
   getDerivedState: getCpuZudahDerivedState,
   onBeforeSlot: onCpuZudahBeforeSlot,
@@ -1028,7 +1043,8 @@ jegan_d_type: {
   onDamaged: onJeganDamaged,
   modifyTakenDamage: modifyJeganTakenDamage,
   modifyEvadeAttempt: modifyJeganEvadeAttempt,
-  onResolveChoice: onJeganResolveChoice
+  onResolveChoice: onJeganResolveChoice,
+  onDispelBoostState: onJeganDispelBoostState
 },
   
 //初心者向け//

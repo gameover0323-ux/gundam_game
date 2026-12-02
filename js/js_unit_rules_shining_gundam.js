@@ -766,3 +766,12 @@ export function onShiningResolveChoice(state, pendingChoice, selectedValue, cont
     message: null
   };
 }
+
+export function onShiningDispelBoostState(state) {
+  if (!getActiveModeEffect(state) && state.formId !== "super" && state.formId !== "meikyo") return { handled: true, changed: false };
+  const cap = getCurrentModeEvadeCap(state);
+  clearStateEffect(state, "shining_super");
+  clearStateEffect(state, "shining_meikyo");
+  const changed = setBaseForm(state, cap);
+  return { handled: true, changed, message: changed ? "強化形態解除" : null };
+}
