@@ -144,6 +144,7 @@ function getHpLineHtml(state, unified = false) {
   if (!state) return "HP:-";
   if (unified) return "HP:[統合中]";
   if (isUnitDefeated(state)) return "HP:[撃墜]";
+  if (state.storyMaskHp) return "HP:？？？/？？？";
   return `HP:${state.hp}/${state.maxHp}`;
 }
 
@@ -276,11 +277,12 @@ export function renderPlayerState2v2(team, container, label, handlers) {
     ? Math.max(0, Math.min(100, Math.floor((unifiedHp / unifiedMaxHp) * 100)))
     : 0;
 
+  const maskUnifiedHp = team.unit1?.storyMaskHp || team.unit2?.storyMaskHp;
   const teamStatusHtml = team.mode === "unified" ? `
 <div class="unifiedHpBox">
-  <div>統合HP:${unifiedHp}/${unifiedMaxHp}</div>
+  <div>統合HP:${maskUnifiedHp ? "？？？/？？？" : `${unifiedHp}/${unifiedMaxHp}`}</div>
   <div style="width:100%;height:14px;border:1px solid #fff;background:#222;margin:4px 0;">
-    <div style="height:100%;width:${unifiedHpPercent}%;background:#ff4040;"></div>
+    <div style="height:100%;width:${maskUnifiedHp ? 0 : unifiedHpPercent}%;background:#ff4040;"></div>
   </div>
   <div>統合回避:${unifiedEvadeCurrent}/${unifiedEvadeMax}</div>
 </div>
@@ -347,7 +349,7 @@ export function renderPlayerState2v2(team, container, label, handlers) {
     <button class="tauntSystemBtn" ${handlers.canUseTauntSystem && handlers.canUseTauntSystem() ? "" : "disabled"}>
       ${handlers.getTauntButtonLabel ? handlers.getTauntButtonLabel() : "挑発"}
     </button>
-    <button class="teamModeBtn" ${team.modeChangeLockedThisTurn ? "disabled" : ""}>
+    <button class="teamModeBtn" ${!team.unit2 || team.modeChangeLockedThisTurn ? "disabled" : ""}>
       ${team.mode === "unified" ? "分散型へ" : "統合型へ"}
     </button>
 
@@ -355,7 +357,7 @@ export function renderPlayerState2v2(team, container, label, handlers) {
     <div>${getHpLineHtml(team.unit1, team.mode === "unified")}</div>
     <div>${getEvadeLineHtml(team.unit1, team.mode === "unified", handlers, "unit1")}</div>
 
-    <div style="${unit2NameStyle}">2. ${team.unit2 ? getUnitDisplayName(team.unit2) : "空き"}${unit2Defeated ? " [撃墜]" : ""}</div>
+    <div style="${unit2NameStyle}">2. ${team.unit2 ? getUnitDisplayName(team.unit2) : "空き"}${team.unit2 && unit2Defeated ? " [撃墜]" : ""}</div>
     <div>${team.unit2 ? getHpLineHtml(team.unit2, team.mode === "unified") : "HP:-"}</div>
     <div>${team.unit2 ? getEvadeLineHtml(team.unit2, team.mode === "unified", handlers, "unit2") : "回避:-"}</div>
 
@@ -576,9 +578,11 @@ export function renderAttackChoicesUI({
   onHit,
   onEvade,
   onSupportDefense,
-  canSupportDefense
+  canSupportDefense,
+  attackLog: targetLog
 }) {
-  const attackLog = document.getElementById("attackLog");
+  const attackLog = targetLog || document.getElementById("attackLog");
+  if (!attackLog) return;
   attackLog.innerHTML = "";
 
   if (battleNotice) {
@@ -657,5 +661,21 @@ export function renderAttackChoicesUI({
 
   if (currentAttack.length === 0 && !battleNotice && !currentActionHeader && !currentActionLabel) {
     attackLog.textContent = "攻撃解決済み";
+  }
+}
+
+// Shared choice layout; tutorial may restrict a target without changing the layout.
+export function renderTeamUnitChoice({ container, title, team, canSelect, onSelect, getButtonId }) {
+  if (!container || !team) return;
+  container.textContent = title + "\n";
+  for (const [index, unitKey] of ["unit1", "unit2"].entries()) {
+    const unit = team[unitKey];
+    if (!unit) continue;
+    const btn = document.createElement("button");
+    btn.textContent = (index + 1) + ". " + unit.name;
+    btn.disabled = isUnitDefeated(unit) || (canSelect ? !canSelect(unitKey) : false);
+    if (getButtonId) btn.id = getButtonId(unitKey);
+    btn.addEventListener("click", () => { if (!btn.disabled) onSelect(unitKey); });
+    container.appendChild(btn);
   }
 }

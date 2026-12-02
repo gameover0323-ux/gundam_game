@@ -469,8 +469,8 @@ function setHighlight(selector) {
       { text: "AI「統合型の場合も1番機が挑発されていたとしても1.5倍ダメージです！つまり分散型で、相手にその機体にフォーカスさせることを強いる行動ですね！」" },
 
       {
-        highlight: "#storyPlayerA .tauntSystemBtn",
-        text: "AI「挑発ボタンが決戦になってますよね。これを押してみましょう！」",
+        highlight: "#storyPlayerB .tauntSystemBtn",
+        text: "AI「今度は挑発されたPLAYER B側を操作してみましょう。決戦ボタンを押してください！」",
         waitAction: true,
         setup() {
           battleEngine.allow(["duel"]);
@@ -503,7 +503,7 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: ".story-bet-btn[data-bet='10']",
+        highlight: "#storyAttackLog [data-breakthrough-player='A'][data-bet='10']",
         text: "AI「画面下部に、0～10のボタンが出ましたね！10を選んでみましょう！」",
         waitAction: true,
         setup() {
@@ -513,7 +513,7 @@ function setHighlight(selector) {
       },
 
       { text: "AI「ぶわーっと出ましたね！これが打破！10ターン分のシミュレーションを行い、与えるダメージ量が多い方の勝ちというモードになります！」" },
-      { highlight: ".story-breakthrough-bonus", text: "AI「勝利すると、賭けた数に比例したボーナス行動権が手に入ります！」" },
+      { highlight: ".breakthroughSummary", text: "AI「勝利すると、賭けた数に比例したボーナス行動権が手に入ります！」" },
       { text: "AI「打破賭け中に獲得した強化、回避はそのまま戦闘で使えます！あえて強化を狙うのもアリかもしれませんね！」" },
       { text: "AI「以上が挑発→決戦→打破の流れです！打破に勝利すれば最高の反撃を与えられます！」" },
       { text: "AI「長らく説明を聞いてもらってありがとうございます！それでは気が済むまでのんびりシミュレーション戦闘をお楽しみください！」", finish: true }

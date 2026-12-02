@@ -1,6 +1,13 @@
+import { createBattleState as createNormalBattleState, getRollableSlotKeys, getSlotByKey, getSlotNumberFromKey, clampGoldEvadeAtTurnEnd } from "../js/js_unit_runtime.js";
+import { create2v2TauntController } from "../js/js_2on2_taunt_controller.js";
+import { create2v2BreakthroughController } from "../js/js_2on2_breakthrough_controller.js";
+import { create2v2Helpers } from "../js/js_2on2_helpers.js";
+import { create2v2Adapter } from "../js/js_2on2_adapter.js";
 import {
   renderPlayerState,
-  renderPlayerState2v2
+  renderPlayerState2v2,
+  renderAttackChoicesUI,
+  renderTeamUnitChoice
 } from "../js/js_ui.js";
 
 import { getStoryCreateUnit } from "./story_units.js";
@@ -32,71 +39,13 @@ function getSlotKeyFromNumber(slotNumber) {
   return `slot${Number(slotNumber) || 1}`;
 }
 
-function buildAttackTags(attack) {
-  const tags = [];
-  if (attack.type === "shoot") tags.push("[射]");
-  if (attack.type === "melee") tags.push("[格]");
-  if (attack.cannotEvade) tags.push("[必]");
-  if (attack.ignoreReduction) tags.push("[不]");
-  if (attack.beam) tags.push("[ビ]");
-  if (attack.criticalHit) tags.push("[会心]");
-  return tags.join("");
-}
-
-function normalizeSpecials(rawSpecials) {
-  const list = Array.isArray(rawSpecials) ? rawSpecials : [];
-  const specials = {};
-  const specialOrder = [];
-
-  list.forEach((sp, index) => {
-    const key = `special${index + 1}`;
-    specials[key] = sp;
-    specialOrder.push(key);
-  });
-
-  return { specials, specialOrder };
-}
-
 function createBattleState(unit, options = {}) {
   const form = getForm(unit);
-  const normalizedSpecials = normalizeSpecials(form.specials);
-
-  const hp = Number(form.hp || 0);
-  const evadeMax = Number(form.evadeMax || 0);
-  const energyMax = Number(form.storyEnergyMax || 0);
-
-  const state = {
-    id: unit.id,
-    unitId: unit.id,
-    name: form.name || unit.name,
-    formId: unit.defaultFormId || "normal",
-
-    hp,
-    maxHp: hp,
-    storyInternalHp: hp,
-    storyDisplayHp: form.displayHp || null,
-    storyMaskHp: !!form.displayHp || options.maskHp === true,
-
-    evade: evadeMax,
-    evadeMax,
-
-    rollableSlotOrder: Array.isArray(form.rollableSlotOrder)
-      ? [...form.rollableSlotOrder]
-      : Array.isArray(form.ownedSlotOrder)
-        ? [...form.ownedSlotOrder]
-        : [...SLOT_KEYS],
-
-    slots: clone(form.slots || {}),
-    specials: clone(normalizedSpecials.specials),
-    specialOrder: [...normalizedSpecials.specialOrder],
-
-    storyEnergy: energyMax,
-    storyEnergyMax: energyMax,
-
-    storyCriticalRate: Number(form.criticalRate ?? options.defaultCriticalRate ?? 5),
-    statusList: []
-  };
-
+  const state = createNormalBattleState(unit);
+  state.id = unit.id;
+  state.storyInternalHp = state.hp;
+  state.storyMaskHp = !!form.displayHp || options.maskHp === true;
+  state.storyCriticalRate = Number(form.criticalRate ?? options.defaultCriticalRate ?? 5);
   refreshStoryStatus(state);
   return state;
 }
@@ -112,38 +61,13 @@ function refreshStoryStatus(state) {
   state.statusList = status;
 }
 
-function makeDisplayState(state) {
-  if (!state || !state.storyMaskHp) return state;
-
-  return {
-    ...state,
-    hp: "？？？",
-    maxHp: "？？？",
-    isDefeated: false
-  };
-}
-
-function makeDisplayTeam(team) {
-  if (!team) return team;
-
-  return {
-    ...team,
-    unit1: makeDisplayState(team.unit1),
-    unit2: makeDisplayState(team.unit2)
-  };
-}
-
 function updateTeamUnifiedState(team) {
   if (!team) return;
-
-  const unit1 = team.unit1 || {};
-  const unit2 = team.unit2 || {};
-
   team.unified = {
-    hp: Number(unit1.hp || 0) + Number(unit2.hp || 0),
-    maxHp: Number(unit1.maxHp || 0) + Number(unit2.maxHp || 0),
-    evade: Number(unit1.evade || 0) + Number(unit2.evade || 0),
-    evadeMax: Number(unit1.evadeMax || 0) + Number(unit2.evadeMax || 0)
+    baseHpA: Number(team.unit1?.hp || 0),
+    baseHpB: Number(team.unit2?.hp || 0),
+    totalDamage: 0, healA: 0, healB: 0,
+    baseActionCount: 1, actionCount: 1
   };
 }
 
@@ -203,9 +127,7 @@ export function createStoryBattleEngine() {
   let teamB = null;
   let twoVtwoPhase = "taunt";
   
-let tauntTargetUnitKey = null;
-let duelAUnitKey = null;
-let duelBUnitKey = null;
+let tutorialCurrentPlayer = "A";
   
   let pendingAttack = null;
   let actionCount = 1;
@@ -220,6 +142,22 @@ let duelBUnitKey = null;
 
   let allowedActions = new Set();
   let handlers = {};
+  const getTeam = side => side === "A" ? teamA : teamB;
+  const getOpponentPlayer = side => side === "A" ? "B" : "A";
+  const teamHelpers = create2v2Helpers({ getBattleMode: () => "2v2", getTeam });
+  const twoVtwoAdapter = create2v2Adapter({ getTeam, isTeamBattleMode: () => true, ...teamHelpers });
+  const tutorialTaunt = create2v2TauntController({
+    getBattleMode: () => "2v2", getTeam, getOpponentPlayer,
+    getCurrentPlayer: () => tutorialCurrentPlayer,
+    hasPendingChoice: () => false, hasCurrentAttack: () => !!pendingAttack,
+    exitUnified: teamHelpers.exitUnified
+  });
+  function canUseTutorialTaunt(side) {
+    const action = twoVtwoPhase === "taunt" && side === "A" ? "taunt" :
+      twoVtwoPhase === "duelReady" && side === "B" ? "duel" :
+      twoVtwoPhase === "duel" && side === "A" ? "breakthrough" : null;
+    return !!action && isAllowed(action) && tutorialTaunt.canUse(side);
+  }
 
   function emit(name, payload = {}) {
     if (typeof handlers[name] === "function") handlers[name](payload);
@@ -298,16 +236,13 @@ document.querySelectorAll("#storyBattleRoot .focusUnitBtn").forEach(btn => {
   btn.disabled = allowedActions.size > 0 && !allowedActions.has("focus");
 });
     
-    document.querySelectorAll("#storyBattleRoot .tauntSystemBtn").forEach(btn => {
-  btn.disabled = allowedActions.size > 0 && !(
-    allowedActions.has("taunt") ||
-    allowedActions.has("duel") ||
-    allowedActions.has("breakthrough")
-  );
-});
-
-    document.querySelectorAll("#storyBattleRoot .story-bet-btn").forEach(btn => {
-      btn.disabled = allowedActions.size > 0 && !allowedActions.has("breakthroughBet");
+    for (const side of ["A", "B"]) {
+      document.querySelectorAll("#storyPlayer" + side + " .tauntSystemBtn").forEach(btn => {
+        btn.disabled = !canUseTutorialTaunt(side);
+      });
+    }
+    document.querySelectorAll("#storyBattleRoot [data-breakthrough-player]").forEach(btn => {
+      btn.disabled = btn.dataset.breakthroughPlayer !== "A" || !isAllowed("breakthroughBet");
     });
   }
 
@@ -470,74 +405,41 @@ if (selector === "__storyPlayerAEnergyLines") {
       },
 
       canExecuteSpecial: () => false,
-    canChangeFocus:
-  isAllowed("focus") &&
-  pendingAttack === null &&
-  !(side === "B" && tauntTargetUnitKey && twoVtwoPhase === "duelReady"),
-
-  onSwitchActiveUnit: unitKey => {
-  if (!isAllowed("switch")) return;
-  if (pendingAttack) return;
-  team.activeUnitKey = unitKey;
-  redraw2v2();
-},
-
+      canChangeFocus: isAllowed("focus") && !pendingAttack && twoVtwoPhase !== "duelReady",
+      onSwitchActiveUnit: unitKey => {
+        if (!isAllowed("switch") || pendingAttack) return;
+        team.activeUnitKey = unitKey;
+        redraw2v2();
+      },
       onSwitchFocusUnit: unitKey => {
-  if (!isAllowed("focus")) return;
-  if (pendingAttack) return;
-        if (side === "B" && tauntTargetUnitKey && twoVtwoPhase === "duelReady") {
-  team.focusUnitKey = "unit1";
-  redraw2v2();
-  return;
-        }
-
+        if (!isAllowed("focus") || pendingAttack || twoVtwoPhase === "duelReady") return;
         team.focusUnitKey = unitKey;
         redraw2v2();
       },
-
       onToggleTeamMode: () => {
-        if (!isAllowed("style")) return;
-        if (pendingAttack) return;
-        team.mode = team.mode === "unified" ? "separate" : "unified";
+        if (!isAllowed("style") || pendingAttack) return;
+        if (team.mode === "unified") teamHelpers.exitUnified(team);
+        else teamHelpers.enterUnified(team);
         redraw2v2();
         emit("style");
       },
-
-      getTauntButtonLabel: () => {
-        if (twoVtwoPhase === "duelReady" && side === "A") return "決戦";
-        if (twoVtwoPhase === "duel" && side === "A") return "打破";
-        return "挑発";
-      },
-
+      canUseTauntSystem: () => canUseTutorialTaunt(side),
+      getTauntButtonLabel: () => tutorialTaunt.getButtonLabel(side),
       onTauntSystemButton: () => {
+        if (!canUseTutorialTaunt(side)) return;
         if (twoVtwoPhase === "duel") {
-          if (!isAllowed("breakthrough")) return;
           renderBreakthroughChoice();
           emit("breakthrough");
-          return;
-        }
-
-        if (twoVtwoPhase === "duelReady") {
-          if (!isAllowed("duel")) return;
+        } else if (twoVtwoPhase === "duelReady") {
           renderDuelChoice();
           emit("duel");
-          return;
+        } else {
+          renderTauntChoice();
+          emit("taunt");
         }
-
-        if (!isAllowed("taunt")) return;
-        renderTauntChoice();
-        emit("taunt");
       },
-
-      isTauntTarget: unitKey => {
-  return side === "B" && unitKey === tauntTargetUnitKey && twoVtwoPhase === "duelReady";
-},
-
-      isDuelTarget: unitKey => {
-        if (side === "A") return unitKey === duelAUnitKey;
-        if (side === "B") return unitKey === duelBUnitKey;
-        return false;
-      }
+      isTauntTarget: unitKey => tutorialTaunt.isTauntTarget(side, unitKey),
+      isDuelTarget: unitKey => tutorialTaunt.isDuelTarget(side, unitKey)
     };
   }
 
@@ -547,6 +449,7 @@ if (selector === "__storyPlayerAEnergyLines") {
 
     const proto = getStoryCreateUnit("proto_create_gundam");
 
+    teamA = teamB = null;
     playerA = createBattleState(proto, { defaultCriticalRate: 5 });
     playerB = createBattleState(training_machine, { defaultCriticalRate: free ? 5 : 0, maskHp: true });
 
@@ -607,6 +510,7 @@ if (selector === "__storyPlayerAEnergyLines") {
 
     const proto = getStoryCreateUnit("proto_create_gundam");
 
+    playerA = playerB = null;
     const a1 = createBattleState(proto, { defaultCriticalRate: 5 });
     const a2 = createBattleState(proto, { defaultCriticalRate: 5 });
     const b1 = createBattleState(training_machine, { defaultCriticalRate: free ? 5 : 0, maskHp: true });
@@ -618,12 +522,16 @@ if (selector === "__storyPlayerAEnergyLines") {
     a2.storyEnergy = 100;
     a2.storyEnergyMax = 100;
     a2.rollableSlotOrder = [...SLOT_KEYS].reverse();
+    a2.baseName = a2.name;
+    Object.assign(a2.forms[a2.formId], { name: a2.name, evadeMax: a2.evadeMax, storyEnergyMax: a2.storyEnergyMax, rollableSlotOrder: [...a2.rollableSlotOrder] });
     refreshStoryStatus(a2);
 
     b2.name = "トレーニングマシン 2番機";
+    b2.baseName = b2.name;
+    b2.forms[b2.formId].name = b2.name;
 
     teamA = {
-      mode: "separate",
+      mode: "split",
       activeUnitKey: "unit1",
       focusUnitKey: "unit1",
       unit1: a1,
@@ -632,7 +540,7 @@ if (selector === "__storyPlayerAEnergyLines") {
     };
 
     teamB = {
-      mode: "separate",
+      mode: "split",
       activeUnitKey: "unit1",
       focusUnitKey: "unit1",
       unit1: b1,
@@ -641,9 +549,7 @@ if (selector === "__storyPlayerAEnergyLines") {
     };
 
     twoVtwoPhase = "taunt";
-tauntTargetUnitKey = null;
-duelAUnitKey = null;
-duelBUnitKey = null;
+tutorialCurrentPlayer = "A";
 pendingAttack = null;
     actionCount = 1;
     turnCount = 1;
@@ -711,7 +617,7 @@ pendingAttack = null;
     const playerBContainer = document.getElementById("storyPlayerB");
 
     if (playerAContainer) renderPlayerState(playerA, playerAContainer, "PLAYER A", makePlayerHandlers());
-    if (playerBContainer) renderPlayerState(makeDisplayState(playerB), playerBContainer, "PLAYER B", makePlayerHandlers());
+    if (playerBContainer) renderPlayerState(playerB, playerBContainer, "PLAYER B", makePlayerHandlers());
 
     const action = document.getElementById("storyActionCounterValue");
     if (action) action.textContent = String(actionCount);
@@ -723,6 +629,8 @@ pendingAttack = null;
   }
 
   function redraw2v2() {
+    const current = document.getElementById("storyCurrentPlayer");
+    if (current) current.textContent = "PLAYER " + tutorialCurrentPlayer;
     if (!teamA || !teamB) return;
 
    [teamA.unit1, teamA.unit2, teamB.unit1, teamB.unit2].forEach(refreshStoryStatus);
@@ -733,7 +641,7 @@ updateTeamUnifiedState(teamB);
     const playerBContainer = document.getElementById("storyPlayerB");
 
     if (playerAContainer) renderPlayerState2v2(teamA, playerAContainer, "PLAYER A", make2v2Handlers(teamA, "A"));
-    if (playerBContainer) renderPlayerState2v2(makeDisplayTeam(teamB), playerBContainer, "PLAYER B", make2v2Handlers(teamB, "B"));
+    if (playerBContainer) renderPlayerState2v2(teamB, playerBContainer, "PLAYER B", make2v2Handlers(teamB, "B"));
 
     const action = document.getElementById("storyActionCounterValue");
     if (action) action.textContent = String(actionCount);
@@ -1209,89 +1117,8 @@ function endOnly2v2() {
   emit("endOnly");
 }
   
-  function renderStoryAttackChoicesUI({
-    currentAttack,
-    battleNotice,
-    currentActionHeader,
-    currentActionLabel,
-    onHit,
-    onEvade,
-    onSupportDefense,
-    canSupportDefense
-  }) {
-    const attackLog = document.getElementById("storyAttackLog");
-    if (!attackLog) return;
-
-    attackLog.innerHTML = "";
-
-    if (battleNotice) {
-      const notice = document.createElement("div");
-      notice.style.color = "#ff6666";
-      notice.style.fontWeight = "bold";
-      notice.style.marginBottom = "4px";
-      notice.textContent = battleNotice;
-      attackLog.appendChild(notice);
-    }
-
-    if (currentActionHeader) {
-      const header = document.createElement("div");
-      header.style.fontWeight = "bold";
-      header.textContent = currentActionHeader;
-      attackLog.appendChild(header);
-    }
-
-    if (currentActionLabel) {
-      const label = document.createElement("div");
-      label.style.marginBottom = "4px";
-      label.textContent = currentActionLabel;
-      attackLog.appendChild(label);
-    }
-
-    let lastSourceLabel = null;
-
-    currentAttack.forEach((attack, index) => {
-      if (attack.sourceLabel && attack.sourceLabel !== lastSourceLabel) {
-        const source = document.createElement("div");
-        source.style.marginTop = "6px";
-        source.style.fontWeight = "bold";
-        source.textContent = attack.sourceLabel;
-        attackLog.appendChild(source);
-        lastSourceLabel = attack.sourceLabel;
-      }
-
-      const row = document.createElement("div");
-
-      const text = document.createElement("span");
-      text.textContent = `${attack.shotIndex || index + 1}発目：${attack.damage}ダメージ ${buildAttackTags(attack)} `;
-      row.appendChild(text);
-
-      const hitBtn = document.createElement("button");
-      hitBtn.className = "hitBtn";
-      hitBtn.textContent = "被弾";
-      hitBtn.addEventListener("click", () => onHit?.(index));
-      row.appendChild(hitBtn);
-
-      const evadeBtn = document.createElement("button");
-      evadeBtn.className = "evadeBtn";
-      evadeBtn.textContent = "回避";
-      evadeBtn.addEventListener("click", () => onEvade?.(index));
-      row.appendChild(evadeBtn);
-
-      if (canSupportDefense && typeof onSupportDefense === "function") {
-        const supportBtn = document.createElement("button");
-        supportBtn.className = "supportDefenseBtn";
-        supportBtn.textContent = "援護防御";
-        supportBtn.addEventListener("click", () => onSupportDefense?.(index));
-        row.appendChild(supportBtn);
-      }
-
-      attackLog.appendChild(row);
-    });
-
-    if (currentAttack.length === 0 && !battleNotice && !currentActionHeader && !currentActionLabel) {
-      attackLog.textContent = "攻撃解決済み";
-    }
-
+  function renderStoryAttackChoicesUI(options) {
+    renderAttackChoicesUI({ ...options, attackLog: document.getElementById("storyAttackLog") });
     refreshButtons();
   }
 
@@ -1317,107 +1144,66 @@ function endOnly2v2() {
   }
 
   function renderTauntChoice() {
-  setExtraPanel(`<button id="storyTauntTarget2Btn">2番機を指定</button>`);
-
-  document.getElementById("storyTauntTarget2Btn")?.addEventListener("click", () => {
-    twoVtwoPhase = "duelReady";
-    tauntTargetUnitKey = "unit2";
-    teamB.focusUnitKey = "unit1";
-    setLog("2番機を挑発対象にしました。");
-    redraw2v2();
-    emit("tauntTarget");
-  });
-}
-
-function renderDuelChoice() {
-  setExtraPanel(`
-    <button id="storyDuelUnit1Btn">1番機で決戦</button>
-    <button id="storyDuelUnit2Btn">2番機で決戦</button>
-  `);
-
-  document.getElementById("storyDuelUnit1Btn")?.addEventListener("click", () => {
-    twoVtwoPhase = "duel";
-    duelAUnitKey = "unit1";
-    duelBUnitKey = teamB.focusUnitKey || "unit1";
-    setLog("決戦状態になりました。");
-    redraw2v2();
-    emit("duelSelected");
-  });
-
-  document.getElementById("storyDuelUnit2Btn")?.addEventListener("click", () => {
-    twoVtwoPhase = "duel";
-    duelAUnitKey = "unit2";
-    duelBUnitKey = teamB.focusUnitKey || "unit1";
-    setLog("決戦状態になりました。");
-    redraw2v2();
-    emit("duelSelected");
-  });
-}
-  function renderBreakthroughChoice() {
-    setExtraPanel(`
-      <div id="storyBreakthroughPanel">
-        ${Array.from({ length: 11 }, (_, i) => `<button class="story-bet-btn" data-bet="${i}">${i}</button>`).join("")}
-        <div id="storyBreakthroughResult"></div>
-      </div>
-    `);
-
-    document.querySelectorAll(".story-bet-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const bet = Number(btn.dataset.bet || 0);
-        runStoryBreakthroughSimulation(bet);
-      });
+    renderTeamUnitChoice({
+      container: document.getElementById("storyAttackLog"),
+      title: "PLAYER B の挑発対象を選択",
+      team: teamB,
+      canSelect: key => key === "unit2",
+      getButtonId: key => key === "unit2" ? "storyTauntTarget2Btn" : "storyTauntTarget1Btn",
+      onSelect: key => {
+        const result = tutorialTaunt.startTaunt("A", key);
+        setLog(result.message);
+        if (!result.ok) return;
+        twoVtwoPhase = "duelReady";
+        tutorialCurrentPlayer = "B";
+        redraw2v2();
+        emit("tauntTarget");
+      }
     });
-
-    refreshButtons();
   }
 
-  function runStoryBreakthroughSimulation(bet) {
-    const result = document.getElementById("storyBreakthroughResult");
-    if (!result) return;
+  function renderDuelChoice() {
+    renderTeamUnitChoice({
+      container: document.getElementById("storyAttackLog"),
+      title: "PLAYER B の決戦機体を選択",
+      team: teamB,
+      getButtonId: key => key === "unit2" ? "storyDuelUnit2Btn" : "storyDuelUnit1Btn",
+      onSelect: key => {
+        const result = tutorialTaunt.startDuel("B", key);
+        setLog(result.message);
+        if (!result.ok) return;
+        twoVtwoPhase = "duel";
+        redraw2v2();
+        emit("duelSelected");
+      }
+    });
+  }
 
-    const turns = Math.max(0, Math.min(10, Number(bet || 0)));
-    let aDamage = 0;
-    let bDamage = 0;
-    const lines = [];
-
-    for (let i = 1; i <= turns; i++) {
-      const a1 = randomSlotNumber();
-      const a2 = randomSlotNumber();
-      const b1 = randomSlotNumber();
-      const b2 = randomSlotNumber();
-
-      const a1Slot = teamA.unit1.slots?.[getSlotKeyFromNumber(a1)];
-      const a2Slot = teamA.unit2.slots?.[getSlotKeyFromNumber(a2)];
-      const b1Slot = teamB.unit1.slots?.[getSlotKeyFromNumber(b1)];
-      const b2Slot = teamB.unit2.slots?.[getSlotKeyFromNumber(b2)];
-
-      const aTurnDamage = getSlotTotalDamage(a1Slot) + getSlotTotalDamage(a2Slot);
-      const bTurnDamage = getSlotTotalDamage(b1Slot) + getSlotTotalDamage(b2Slot);
-
-      aDamage += aTurnDamage;
-      bDamage += bTurnDamage;
-
-      lines.push(
-        `<div>【${i}T】PLAYER A：${a1}.${getSlotLabel(a1Slot)} / ${a2}.${getSlotLabel(a2Slot)} → ${aTurnDamage}ダメージ</div>` +
-        `<div>【${i}T】PLAYER B：${b1}.${getSlotLabel(b1Slot)} / ${b2}.${getSlotLabel(b2Slot)} → ${bTurnDamage}ダメージ</div>`
-      );
+  function renderBreakthroughChoice() {
+    for (const team of [teamA, teamB]) {
+      for (const unit of [team.unit1, team.unit2]) if (unit) unit.actionCount = actionCount;
     }
-
-    const success = aDamage >= bDamage;
-    const bonus = success ? Math.max(1, Math.floor(turns / 2)) : 0;
-    actionCount += bonus;
-
-    result.innerHTML = `
-      <div class="story-breakthrough-result-lines">
-        ${lines.join("")}
-      </div>
-      <p>PLAYER A 合計：${aDamage}ダメージ</p>
-      <p>PLAYER B 合計：${bDamage}ダメージ</p>
-      <p class="story-breakthrough-bonus">${success ? `打破成功：ボーナス行動権 +${bonus}` : "打破失敗：ボーナスなし"}</p>
-    `;
-
-    redraw2v2();
-    emit("breakthroughBet", { bet: turns, aDamage, bDamage, bonus });
+    const controller = create2v2BreakthroughController({
+      getAttackLog: () => document.getElementById("storyAttackLog"),
+      getBattleMode: () => "vscpu2v2",
+      canSelectBet: side => side === "A" && isAllowed("breakthroughBet"),
+      getTeam, getOpponentPlayer, getRollableSlotKeys, getSlotByKey, getSlotNumberFromKey,
+      twoVtwoTauntController: tutorialTaunt, twoVtwoAdapter,
+      clampTeamEvadeToMax: team => {
+        for (const unit of [team.unit1, team.unit2]) if (unit) clampGoldEvadeAtTurnEnd(unit);
+      },
+      setCurrentPlayer: side => {
+        tutorialCurrentPlayer = side;
+        actionCount = Math.max(...[getTeam(side).unit1, getTeam(side).unit2].filter(Boolean).map(unit => Number(unit.actionCount || 0)));
+        twoVtwoPhase = "done";
+      },
+      redrawBattleBoards: redraw2v2,
+      onBreakthroughResult: result => emit("breakthroughBet", {
+        bet: result.betA, aDamage: result.scoreA, bDamage: result.scoreB,
+        bonus: result.winnerPlayer === "A" ? result.bonusTurns : 0
+      })
+    });
+    controller.renderBetChoice();
   }
 
   function styleBlock() {

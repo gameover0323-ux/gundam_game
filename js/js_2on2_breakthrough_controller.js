@@ -8,7 +8,7 @@ export function create2v2BreakthroughController(ctx) {
   let onlineResultApplied = false;
 
   function getAttackLog() {
-    return document.getElementById("attackLog");
+    return ctx.getAttackLog?.() || document.getElementById("attackLog");
   }
 
   function isOnline2v2() {
@@ -20,6 +20,7 @@ export function create2v2BreakthroughController(ctx) {
   }
 
   function canSelectBet(player) {
+    if (ctx.canSelectBet) return ctx.canSelectBet(player);
     if (!isOnline2v2()) return true;
     return getMyPlayer() === player;
   }
@@ -104,6 +105,7 @@ function getOpponentPlayer(player) {
   }
 
   function renderBetChoice() {
+    if (!isOnline2v2() && onlineResultApplied) resetOnlineBets();
     if (isOnline2v2() && onlineBetA === null && onlineBetB === null) {
       onlineResultApplied = false;
     }
@@ -134,6 +136,8 @@ function getOpponentPlayer(player) {
         for (let i = 0; i <= 10; i += 1) {
           const btn = document.createElement("button");
           btn.textContent = i === 0 ? "0 放棄" : String(i);
+          btn.dataset.breakthroughPlayer = player;
+          btn.dataset.bet = String(i);
 
           if (!canSelectBet(player) || value !== null) {
             btn.disabled = true;
@@ -202,6 +206,7 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     attackLog.appendChild(title);
 
     const summary = document.createElement("div");
+    summary.className = "breakthroughSummary";
     summary.style.marginBottom = "8px";
     summary.innerHTML = `
       PLAYER A: ${result.scoreA}（素点:${result.rawA} / 回復減算:${result.reductionA} / ベット:${result.betA}）<br>
@@ -255,6 +260,7 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     }
 
     ctx.redrawBattleBoards();
+    ctx.onBreakthroughResult?.(result);
 
     if (
       isOnline2v2() &&

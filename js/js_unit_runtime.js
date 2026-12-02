@@ -247,7 +247,7 @@ export function reduceEvade(state, amount = 1) {
   normalizeEvadeCapState(state);
 }
 
-function clampGoldEvadeAtTurnEnd(state) {
+export function clampGoldEvadeAtTurnEnd(state) {
   if (!state) return;
 
   normalizeEvadeCapState(state);

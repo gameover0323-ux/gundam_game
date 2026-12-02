@@ -1,3 +1,4 @@
+import { renderTeamUnitChoice } from "./js_ui.js";
 export function create2v2TauntController(ctx) {
   const EFFECT_TURNS = 5;
   const COOLDOWN_TURNS = 5;
@@ -383,68 +384,34 @@ export function create2v2TauntController(ctx) {
 
   function renderTauntTargetChoice(ownerPlayer) {
     const enemyPlayer = ctx.getOpponentPlayer(ownerPlayer);
-    const enemyTeam = ctx.getTeam(enemyPlayer);
     const attackLog = document.getElementById("attackLog");
-
-    if (!attackLog || !enemyTeam) return;
-
-    attackLog.innerHTML = `
-PLAYER ${enemyPlayer} の挑発対象を選択
-`;
-
-    ["unit1", "unit2"].forEach((unitKey) => {
-      const unit = enemyTeam[unitKey];
-      if (!unit) return;
-
-      const btn = document.createElement("button");
-      btn.textContent = `${unitKey === "unit2" ? "2" : "1"}. ${unit.name}`;
-      btn.disabled = isDefeated(unit);
-
-      btn.addEventListener("click", () => {
+    renderTeamUnitChoice({
+      container: attackLog,
+      title: "PLAYER " + enemyPlayer + " の挑発対象を選択",
+      team: ctx.getTeam(enemyPlayer),
+      onSelect: unitKey => {
         const result = startTaunt(ownerPlayer, unitKey);
         attackLog.textContent = result.message;
         ctx.showPopup(result.message);
         ctx.redrawBattleBoards();
-
-        if (result.ok && typeof ctx.onOnline2v2TauntAction === "function") {
-          ctx.onOnline2v2TauntAction(ownerPlayer, unitKey);
-        }
-      });
-
-      attackLog.appendChild(btn);
+        if (result.ok) ctx.onOnline2v2TauntAction?.(ownerPlayer, unitKey);
+      }
     });
   }
 
   function renderDuelUnitChoice(ownerPlayer) {
-    const ownTeam = ctx.getTeam(ownerPlayer);
     const attackLog = document.getElementById("attackLog");
-
-    if (!attackLog || !ownTeam) return;
-
-    attackLog.innerHTML = `
-PLAYER ${ownerPlayer} の決戦機体を選択
-`;
-
-    ["unit1", "unit2"].forEach((unitKey) => {
-      const unit = ownTeam[unitKey];
-      if (!unit) return;
-
-      const btn = document.createElement("button");
-      btn.textContent = `${unitKey === "unit2" ? "2" : "1"}. ${unit.name}`;
-      btn.disabled = isDefeated(unit);
-
-      btn.addEventListener("click", () => {
+    renderTeamUnitChoice({
+      container: attackLog,
+      title: "PLAYER " + ownerPlayer + " の決戦機体を選択",
+      team: ctx.getTeam(ownerPlayer),
+      onSelect: unitKey => {
         const result = startDuel(ownerPlayer, unitKey);
         attackLog.textContent = result.message;
         ctx.showPopup(result.message);
         ctx.redrawBattleBoards();
-
-        if (result.ok && typeof ctx.onOnline2v2DuelAction === "function") {
-          ctx.onOnline2v2DuelAction(ownerPlayer, unitKey);
-        }
-      });
-
-      attackLog.appendChild(btn);
+        if (result.ok) ctx.onOnline2v2DuelAction?.(ownerPlayer, unitKey);
+      }
     });
   }
 
