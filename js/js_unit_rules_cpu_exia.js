@@ -1,3 +1,4 @@
+import { setEvadeMax } from "./js_evade_stock.js";
 import {
   getExiaDerivedState,
   onExiaBeforeSlot,
@@ -70,7 +71,7 @@ function repairTransform(state) {
   changeForm(state, "repair", { preserveHp: false, preserveEvade: true });
   state.hp = 100;
   state.maxHp = 100;
-  state.evadeMax = 3;
+  setEvadeMax(state, 3);
   state.cpuExiaRepairShieldHalfCount = 3;
   state.cpuExiaShieldActive = false;
   state.exiaRepairGutsUsed = false;

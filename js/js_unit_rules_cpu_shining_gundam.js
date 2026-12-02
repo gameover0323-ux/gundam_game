@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import { resolveSlotEffect } from "./js_slot_effects.js";
 
 import {
@@ -47,7 +48,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 

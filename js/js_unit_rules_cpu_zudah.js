@@ -1,3 +1,4 @@
+import { addEvade as addSharedEvade, reduceEvade } from "./js_evade_stock.js";
 import {
   getZudahDerivedState,
   onZudahTurnEnd,
@@ -46,13 +47,13 @@ function getEvade(state) {
 
 function consumeEvade(state, amount) {
   if (!state || getEvade(state) < amount) return false;
-  state.evade = Math.max(0, getEvade(state) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
 function addEvade(state, amount) {
   if (!state) return;
-  state.evade = getEvade(state) + amount;
+  addSharedEvade(state, amount);
 }
 
 function heal(state, amount) {

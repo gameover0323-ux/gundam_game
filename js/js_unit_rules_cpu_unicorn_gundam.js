@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import {
   getStateEffect,
   setStateEffect,
@@ -66,7 +67,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   normalizeEvadeCapState(state);
   return true;
 }
@@ -80,7 +81,7 @@ function consumeEnemyRuleEvade(defender, amount, context = {}) {
   }
 
   if (!defender) return false;
-  defender.evade = Math.max(0, Number(defender.evade || 0) - amount);
+  reduceEvade(defender, amount);
   normalizeEvadeCapState(defender);
   return true;
 }
@@ -94,7 +95,7 @@ function zeroEnemyRuleEvade(defender, context = {}) {
   }
 
   if (defender) {
-    defender.evade = 0;
+    reduceEvade(defender, defender.evade);
     normalizeEvadeCapState(defender);
   }
 

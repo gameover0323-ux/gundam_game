@@ -1,3 +1,4 @@
+import { reduceEvade } from "./js_evade_stock.js";
 import { createAttack } from "./js_battle_system.js";
 import { setForm, getStateEffect, setStateEffect, clearStateEffect } from "./js_unit_runtime.js";
 import { resolveSlotEffect } from "./js_slot_effects.js";
@@ -78,7 +79,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -91,7 +92,7 @@ function consumeEnemyRuleEvade(defender, amount, context = {}) {
   }
 
   if (!defender) return false;
-  defender.evade = Math.max(0, Number(defender.evade || 0) - amount);
+  reduceEvade(defender, amount);
   return true;
 }
 
@@ -103,7 +104,7 @@ function zeroRuleEvade(state, context = {}) {
     return adapter.zeroEvade(ownerPlayer, state);
   }
 
-  if (state) state.evade = 0;
+  if (state) reduceEvade(state, state.evade);
   return true;
 }
 

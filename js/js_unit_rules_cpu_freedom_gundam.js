@@ -1,3 +1,4 @@
+import { reduceEvade, setEvadeStock } from "./js_evade_stock.js";
 import { resolveSlotEffect } from "./js_slot_effects.js";
 import {
   getFreedomDerivedState,
@@ -44,7 +45,7 @@ function consumeRuleEvade(state, amount, context = {}) {
     return adapter.consumeEvade(ownerPlayer, state, amount);
   }
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -131,7 +132,7 @@ function trySeedCancel(state, total) {
   ) {
     delete state.stateEffects?.freedom_seed;
     state.formId = "base";
-    state.evade = Math.max(0, Number(state.evade || 0)) * 2;
+    setEvadeStock(state, Number(state.evade || 0) * 2);
     total.appendMessages.push("CPUフリーダム特性：覚醒キャンセル、回避数値を倍加");
     return true;
   }

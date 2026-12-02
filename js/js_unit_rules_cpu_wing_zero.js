@@ -1,3 +1,4 @@
+import { addEvade, reduceEvade } from "./js_evade_stock.js";
 import {
   getStateEffect,
   setStateEffect,
@@ -60,7 +61,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -72,7 +73,7 @@ function zeroEnemyRuleEvade(defender, context = {}) {
     return adapter.zeroEvade(enemyPlayer, defender);
   }
 
-  if (defender) defender.evade = 0;
+  if (defender) reduceEvade(defender, defender.evade);
   return true;
 }
 
@@ -96,7 +97,7 @@ function zeroOwnRuleEvade(state, context = {}) {
     return adapter.zeroEvade(ownerPlayer, state);
   }
 
-  if (state) state.evade = 0;
+  if (state) reduceEvade(state, state.evade);
   return true;
 }
 
@@ -159,7 +160,7 @@ function addRuleEvadeAtLeast(state, amount, context = {}) {
     return adapter.addTeamEvade(ownerPlayer, state, add);
   }
 
-  state.evade = Math.max(0, Number(state.evade || 0)) + add;
+  addEvade(state, add);
   return add;
 }
 
