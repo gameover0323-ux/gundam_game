@@ -363,11 +363,9 @@ export function onFreedomDamaged(defender, attacker, context = {}) {
 export function modifyFreedomTakenDamage(defender, attacker, attack, damage, context = {}) {
   ensureFreedomState(defender);
 
+  // シールドの半減は共通戦闘処理で適用済み。ここでは重複させない。
   if (defender.shieldActive && !attack?.ignoreReduction) {
-    return {
-      damage: Math.floor(Number(damage || 0) / 2),
-      message: "シールド：ダメージ半減"
-    };
+    return { damage, message: "シールド：ダメージ半減" };
   }
 
   return { damage, message: null };
