@@ -4,7 +4,7 @@ import * as r from "../js/js_unit_runtime.js";
 import { createTestBattle } from "./z_battle_eval.js";
 import { hasConfusedAttack } from "../js/js_confuse_turn.js";
 
-export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive=false) {
+export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive=false, zudahConserve=false) {
  const old=Math.random;let n=seed>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
  try {
  const g=createTestBattle(unitA,unitB),{flow,qte,specials,ctx,redraw}=g;
@@ -13,7 +13,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
  function rec(action){
   lastAction=action;
   for(const p of ["A","B"]){const s=S[p];if(!Number.isFinite(s.hp)||!Number.isFinite(s.evade)||!Number.isFinite(s.actionCount))throw Error("nonfinite state "+s.unitId);heals[p]+=Math.max(0,s.hp-previousHp[p]);previousHp[p]=s.hp;maxEvade[p]=Math.max(maxEvade[p],s.evade);maxAction[p]=Math.max(maxAction[p],s.actionCount)}
-  for(const l of g.logs){let t=String(l);if(/行動不能|攻撃無効|強制換装|撃墜|HP1|不発|完全回避|回避不可|デストロイ|覚醒|パーフェクト/.test(t)){const key=t.replace(/\d+/g,"#").slice(0,90);notices[key]=(notices[key]||0)+1}}
+  for(const l of g.logs){let t=String(l);if(/行動不能|攻撃無効|強制換装|撃墜|HP1|不発|完全回避|回避不可|デストロイ|覚醒|パーフェクト|自爆|エンジンカット|加速：行動数/.test(t)){const key=t.replace(/\d+/g,"#").slice(0,90);notices[key]=(notices[key]||0)+1}}
   if(detail)history.push({t:g.turn,p:g.player,action,A:S.A.hp,AE:S.A.evade,AF:S.A.formId,AA:S.A.actionCount,B:S.B.hp,BE:S.B.evade,BF:S.B.formId,BA:S.B.actionCount,logs:g.logs.slice(-4)});
   g.logs.length=0;
  }
@@ -89,6 +89,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
    const len=g.attacks.length, candidates=g.attacks.map((x,i)=>({x,i,d:estimate(d,x)})).filter(y=>legal(d,y.x)).sort((a,b)=>b.d-a.d),c=candidates[0];
    let threshold=aggressive?40:30;if(d.evade>=8)threshold=15;if(d.formId==="bio")threshold=20;
    if(d.unitId==="aerial"&&d.evade<=1&&d.hp>100)threshold=45;
+   if(zudahConserve&&d.unitId==="zudah")threshold=d.hp<=120?20:(d.evade>=8?20:45);
    const important=x=>/evade|confuse|stun|cancel|absorb|torpedo/i.test(String(x.special||""));
    if(a.unitId==="z_gundam"&&a.formId==="bio"&&g.ac?.hitCount===0&&all){let cheap=candidates.at(-1);if(cheap&&cheap.d<=30&&cheap.d<d.hp){qte.takeHit(cheap.i);rec("accept low hit");continue}}
    if(c&&(c.d>=threshold||sum>=d.hp||important(c.x))){qte.evadeAttack(c.i);rec(dP+" evade");if(g.attacks.length<len||g.winner)continue;}
@@ -178,7 +179,16 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
     if(f==="stark"&&ev>=8&&ac<=1&&spec(p,"jegan_stark_accel"))return true;
     if(f==="ewac"){if(s.jeganEwacSlot6Mode!=="support"&&spec(p,"jegan_ewac_analysis"))return true;if(hp>=140&&s.jeganEwacSupportFireCount<3&&!s.jeganEwacSupportFireUsedThisTurn&&spec(p,"jegan_ewac_support_fire"))return true;}
   }
-  if(id==="zudah"&&ac<=1&&ev>=5&&spec(p,"zudah_charge",null,2))return true;
+  if(id==="zudah"){
+    if(zudahConserve){
+      const stack=s.zudahAccelStack||0;
+      if(stack>=3){
+        if(ac===1+stack&&spec(p,"zudah_engine_cut"))return true;
+        if(ac>0&&spec(p,"zudah_feint",null,8))return true;
+      }
+      if(stack<3&&ac===0&&ev>=12&&spec(p,"zudah_charge",null,2))return true;
+    }else if(ac<=1&&ev>=5&&spec(p,"zudah_charge",null,2))return true;
+  }
   if(id==="v2_gundam"&&ac===0&&s.v2LastSlot4Ready&&ev>=3&&spec(p,"v2_multiple_assault"))return true;
   return false;
  }
@@ -192,6 +202,7 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
   if(s.actionCount>0){
    let reserve={z_gundam:4,v2_gundam:7,g_self:5,shining_gundam:5,freedom_gundam:6,exia:6,unicorn_gundam:5,aerial:5,jegan_d_type:s.formId==="stark"?8:3,zudah:5,barbatos:4,wing_zero:4,strike_gundam:4,gundam_mc:3}[id]??4;
    if(aggressive)reserve=Math.max(2,reserve-1);
+   if(zudahConserve&&id==="zudah")reserve=aggressive?9:12;
    while(s.evade>reserve){let before=s.evade;r.spendEvadeForCritical(s);if(s.evade>=before)break;redraw();rec(p+" crit")}
    let before=s.actionCount;flow.executeSlot();rec(p+" "+s.lastSlotKey+" "+g.actLabel[1]);ctx.checkBattleEnd();if(s.actionCount<before||g.attacks.length||g.choice)continue;
   }
