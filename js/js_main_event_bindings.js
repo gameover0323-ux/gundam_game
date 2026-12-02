@@ -24,7 +24,8 @@ const storyModeController = createStoryModeController({
   playerAccountUi,
   showPopup: ctx.showPopup,
   showTitle,
-  startStoryFreeBattle: ctx.startStoryFreeBattle
+  startStoryFreeBattle: ctx.startStoryFreeBattle,
+  tutorialBattle: ctx.tutorialBattle
 });
 
   window.gbsRefreshStoryModeButton = () => {

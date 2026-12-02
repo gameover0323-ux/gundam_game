@@ -673,6 +673,7 @@ export function renderTeamUnitChoice({ container, title, team, canSelect, onSele
     if (!unit) continue;
     const btn = document.createElement("button");
     btn.textContent = (index + 1) + ". " + unit.name;
+    btn.dataset.teamUnitKey = unitKey;
     btn.disabled = isUnitDefeated(unit) || (canSelect ? !canSelect(unitKey) : false);
     if (getButtonId) btn.id = getButtonId(unitKey);
     btn.addEventListener("click", () => { if (!btn.disabled) onSelect(unitKey); });

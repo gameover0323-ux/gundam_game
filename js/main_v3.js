@@ -1225,8 +1225,10 @@ function startStoryFreeBattle(modeOrConfig = "1v1", maybeOptions = {}) {
   const mode = config.mode || "1v1";
 
   document.getElementById("storyModeRoot")?.remove();
-  document.getElementById("storyTutorialTalkBox")?.remove();
-  document.getElementById("storyTutorialSkipBtn")?.remove();
+  if (!config.tutorial) {
+    document.getElementById("storyTutorialTalkBox")?.remove();
+    document.getElementById("storyTutorialSkipBtn")?.remove();
+  }
   cleanupStoryFreeBattleButtons();
 
   resetOnlineStateForLocalBattle();
@@ -1256,7 +1258,12 @@ function startStoryFreeBattle(modeOrConfig = "1v1", maybeOptions = {}) {
     ? config.enemyUnits
     : [defaultTraining1, defaultTraining2];
 
- if (mode === "2v1boss" || mode === "1v2boss") {
+ if (config.tutorial === true) {
+  battleMode = mode === "2v2" ? "2v2" : "1v1";
+  if (mode === "2v2") init2v2(allyUnits, enemyUnits);
+  else battleInitController.init1v1(allyUnits[0], enemyUnits[0], { allowCompanion: false });
+  return;
+ } else if (mode === "2v1boss" || mode === "1v2boss") {
   battleMode = "challenge2v2";
   battleInitController.initChallenge2v2(allyUnits, enemyUnits);
 } else if (mode === "2v2") {
@@ -2911,6 +2918,26 @@ playerAccountUi,
 
   getPlayerProfile: () => playerSession.profile,
   startStoryFreeBattle,
+  tutorialBattle: {
+    start: config => startStoryFreeBattle({ ...config, tutorial: true }),
+    stop: () => {
+      if (!activeStoryFreeBattleOptions?.tutorial) return;
+      activeStoryFreeBattleOptions = null;
+      resetLocalSelectionAndBattleState();
+    },
+    getPlayer: () => currentPlayer,
+    getState: getPlayerState,
+    getTeam,
+    getTarget: getCombatTargetState,
+    getAttacks: getCurrentAttack,
+    hasChoice: () => !!pendingChoice,
+    executeSlot: forcedSlotKey => battleFlow.executeSlot({ forcedSlotKey }),
+    executeTeamSlot: forcedSlotKeys => twoVtwoActions.executeTeamSlot({ forcedSlotKeys }),
+    endTurn: () => battleFlow.endTurn(),
+    hit: takeHit,
+    evade: evadeAttack,
+    getCriticalRate
+  },
 
   executeSlot,
   executeUnit1Slot,

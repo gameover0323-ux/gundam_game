@@ -180,7 +180,7 @@ function setupCpu2v2TurnStart() {
     }
   }
 
-  function executeSlot() {
+  function executeSlot(options = {}) {
     if (ctx.hasPendingChoice()) {
       ctx.renderPendingChoice();
       return;
@@ -270,9 +270,9 @@ function setupCpu2v2TurnStart() {
       }
     }
 
-    const slotKey = rollableSlotKeys[
-      Math.floor(Math.random() * rollableSlotKeys.length)
-    ];
+    const slotKey = rollableSlotKeys.includes(options.forcedSlotKey)
+      ? options.forcedSlotKey
+      : rollableSlotKeys[Math.floor(Math.random() * rollableSlotKeys.length)];
 
     const started = ctx.startSlotAction(ownerPlayer, slotKey);
     if (!started) return;

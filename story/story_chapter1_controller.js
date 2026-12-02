@@ -9,7 +9,7 @@ import { createStoryBattleEngine } from "./story_battle_engine.js";
 import { buildChapter1TrainingMachineEnemy } from "./story_hidden_drops.js";
 
 export function createStoryChapter1Controller(ctx) {
-  const battleEngine = createStoryBattleEngine(ctx);
+  const battleEngine = createStoryBattleEngine({ ...ctx, onTutorialBattleEnd: () => renderFreeModeSelect() });
 
   let currentLineIndex = 0;
   let currentLines = [];
@@ -122,7 +122,7 @@ function setHighlight(selector) {
     document.getElementById("storyTutorialTalkBox")?.remove();
     document.getElementById("storyTutorialSkipBtn")?.remove();
     clearHighlight();
-    battleEngine.allow([]);
+    battleEngine.stop();
     battleEngine.clearHandlers();
   }
 
@@ -169,6 +169,7 @@ function setHighlight(selector) {
 
     battleEngine.renderOneOnOneTraining({ root, free: false });
 
+    battleEngine.allow(["intro"]);
     battleEngine.setExtraPanel(`
       <div style="text-align:center;margin-top:16px;">
         <div style="margin-bottom:12px;">${CHAPTER1_TUTORIAL_INTRO_LINES[0]}</div>
@@ -183,6 +184,7 @@ function setHighlight(selector) {
 
   function startSkipCourse() {
     removeTutorialFloatingUi();
+    ensureRoot();
     renderSimpleDialogue(CHAPTER1_SKIP_LINES, renderFreeTrainingButtons);
   }
 
@@ -210,8 +212,8 @@ function setHighlight(selector) {
       { text: "AI「僭越ながら、チュートリアルをさせていただきます！長くなりますよ！」" },
       { text: "AI「私のセリフは、掴んで動かせるので、適宜ちょうどいいところに動かしながら聞いてくださいね！」" },
       { highlight: "#storyTutorialSkipBtn", text: "AI「ドパガキはこの、スキップボタンを押してチュートリアル強制終了出来ます！まぁクソ長いですがあとから見返せるのでいいかもしれませんが！」" },
-      { highlight: "#storyPlayerA", text: "AI「見てください！これがあなたの機体のステータスです！カスタマイズしたステータスがそのまま反映されます！」" },
-      { highlight: "#storyPlayerB", text: "AI「こっちが敵です！今回はよわよわトレーニングマシンですが、敵のステータスも丸見えなので、戦闘の際はじっくり解析しましょう！」" },
+      { highlight: "#playerA", text: "AI「見てください！これがあなたの機体のステータスです！カスタマイズしたステータスがそのまま反映されます！」" },
+      { highlight: "#playerB", text: "AI「こっちが敵です！今回はよわよわトレーニングマシンですが、敵のステータスも丸見えなので、戦闘の際はじっくり解析しましょう！」" },
     { highlight: "__storyHpLines", text: "AI「ここがHPです！単純に0になった方が負けです！」" },
 { highlight: "__storyEvadeLines", text: "AI「その下が回避ストックです！左が所持数、右が最大値です！最大値以上は持てませんが、超過分はターン終了までは切り捨てられません！」" },
       { text: "AI「ただし、ストックが多い形態から少ない形態になった時は、最大値が保持されます！その場合、使用とともに減少します！」" },
@@ -220,12 +222,12 @@ function setHighlight(selector) {
       { highlight: ".specialArea", text: "AI「ここが特殊行動と言います！スロットに左右されない任意選択の行動です！」" },
       { text: "AI「しっかり説明を読んで、ここぞと言う時に効果を発揮しましょう！」" },
       { text: "AI「リロードは、弾数制の武器を使う際に重要になります！エネルギーチャージ、エネルギー調整はエネルギー制の武器を使用する際に重要になります！」" },
-      { highlight: "#storyExecuteSlotBtn,.story-action-counter", text: "AI「ここがスロット行動のボタンです！画面中央の行動の数、使えます！このゲームの基礎となる行動です！」" },
-      { highlight: "#storySimulateBtn", text: "AI「このシミュレーションボタンは、押すと今出るはずだった行動が出ます！運試しや、運ずらしに使ってください！」" },
-      { highlight: "#storyEndTurnBtn", text: "AI「このターン終了ボタンを押すと、相手のターンになります！わざと何もせずターンを飛ばすこともできますが、間違えて押しちゃった！ということがないよう、注意してくださいね！」" },
+      { highlight: "#executeSlotBtn,#actionCounterBox", text: "AI「ここがスロット行動のボタンです！画面中央の行動の数、使えます！このゲームの基礎となる行動です！」" },
+      { highlight: "#simulateSlotBtn", text: "AI「このシミュレーションボタンは、押すと今出るはずだった行動が出ます！運試しや、運ずらしに使ってください！」" },
+      { highlight: "#endTurnBtn", text: "AI「このターン終了ボタンを押すと、相手のターンになります！わざと何もせずターンを飛ばすこともできますが、間違えて押しちゃった！ということがないよう、注意してくださいね！」" },
 
       {
-        highlight: "#storyExecuteSlotBtn",
+        highlight: "#executeSlotBtn",
         text: "AI「まずはスロット行動を押して、どんな感じか試してみましょう！」",
         waitAction: true,
         setup() {
@@ -239,7 +241,7 @@ function setHighlight(selector) {
       { text: "AI「このように、攻撃回数分回避を消費すると、攻撃を無効化出来るわけですね！」" },
 
       {
-        highlight: "#storyEndTurnBtn",
+        highlight: "#endTurnBtn",
         text: "AI「ターン終了ボタンを押してみましょう！相手からの行動が来ますよ！」",
         waitAction: true,
         setup() {
@@ -262,7 +264,7 @@ function setHighlight(selector) {
    { highlight: "__storyPlayerAHpLines", text: "AI「出ました！自分のHPを見てください！5ダメージ受けてますよね！こんなもんじゃ何発食らってもプロトクリエイトガンダムは堕ちません！」" },
 
       {
-        highlight: "#storyEndTurnBtn",
+        highlight: "#endTurnBtn",
         text: "AI「実戦では、体力と相談して被弾しましょう！それではターン終了ボタンを押しましょうか！」",
         waitAction: true,
         setup() {
@@ -272,7 +274,7 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: "#storyExecuteSlotBtn",
+        highlight: "#executeSlotBtn",
         text: "AI「では、スロット行動をタップしてください！」",
         waitAction: true,
         setup() {
@@ -281,10 +283,10 @@ function setHighlight(selector) {
           battleEngine.on("playerSlot", () => advanceTutorial());
         }
       },
-      { highlight: "#storyPlayerA .criticalBoostBtn", text: "AI「回避が出ましたね！自機の回避数を見てください！所持数がオーバーしてますよね！」" },
+      { highlight: "#playerA .criticalBoostBtn", text: "AI「回避が出ましたね！自機の回避数を見てください！所持数がオーバーしてますよね！」" },
 
       {
-        highlight: "#storyPlayerA .criticalBoostBtn",
+        highlight: "#playerA .criticalBoostBtn",
         text: "AI「このままターンを終了すると、端数分が無くなってしまいます！勿体ないのでこの会心ボタンを押してください！」",
         waitAction: true,
         setup() {
@@ -295,7 +297,7 @@ function setHighlight(selector) {
       { text: "AI「会心率が5%→9%になりましたね！回避1消費で、4%会心率が上がります！会心が出ると、ダメージが2倍になるんですよ！」" },
 
       {
-        highlight: "#storyEndTurnBtn",
+        highlight: "#endTurnBtn",
         text: "AI「見事、回避が無駄にならずに済みました！それでは、ターン終了を押しましょう！」",
         waitAction: true,
         setup() {
@@ -314,7 +316,7 @@ function setHighlight(selector) {
           battleEngine.on("evade", () => advanceTutorial());
         }
       },
-      { highlight: "#storyEndTurnBtn", text: "AI「いいですね！ダメージが無効化できましたよ！勿体ない？いえいえ、今は練習ですからね！」" },
+      { highlight: "#endTurnBtn", text: "AI「いいですね！ダメージが無効化できましたよ！勿体ない？いえいえ、今は練習ですからね！」" },
       { text: "AI「他にも[不]は軽減不可、つまりダメージを少なくできない攻撃、[必]は回避ができない攻撃です！何となく覚えておいてくださいね！では、ターン終了を押しましょう！」" },
 
       {
@@ -329,37 +331,6 @@ function setHighlight(selector) {
     ];
   }
 
-  function showTutorialStep() {
-    battleEngine.clearHandlers();
-  battleEngine.allow(["__tutorial_locked__"]);
-
-    const step = tutorialSteps[tutorialIndex];
-    if (!step) return;
-
-    setHighlight(step.highlight);
-
-    const talk = document.getElementById("storyTutorialTalkText");
-    if (talk) talk.textContent = step.text || "";
-
-    step.setup?.();
-
-    const nextBtn = document.getElementById("storyTutorialNextTalkBtn");
-    if (nextBtn) nextBtn.style.display = step.waitAction ? "none" : "";
-  }
-
-  function advanceTutorial() {
-    tutorialIndex += 1;
-    showTutorialStep();
-  }
-
-  function startTwoOnTwoTutorial() {
-    battleEngine.renderTwoOnTwoTraining({ root: getRoot(), free: false });
-
-    tutorialSteps = createTwoOnTwoSteps();
-    tutorialIndex = 0;
-    showTutorialStep();
-  }
-
   function createTwoOnTwoSteps() {
     return [
       { text: "AI「よっこらしょ！2on2の場を精製しました！どうです？4機のステータスが見えますよね！壮観です！」" },
@@ -368,19 +339,20 @@ function setHighlight(selector) {
       { text: "AI「狙われてもいい方をフォーカス機体にしておくのが基本戦術です！」" },
 
       {
-        highlight: "#storyTeamSlotBtn",
+        highlight: "#executeSlotBtn",
         text: "AI「ではスロット行動を押してみましょうか！」",
         waitAction: true,
         setup() {
+          battleEngine.forceNextPlayerSlot(4);
           battleEngine.allow(["teamSlot"]);
           battleEngine.on("teamSlot", () => advanceTutorial());
         }
       },
       { text: "AI「どうですか！1回で同時に連携攻撃です！これが相手のフォーカス機体に向けて打たれるわけです！」" },
-      { highlight: "#storyUnit1SlotBtn,#storyUnit2SlotBtn", text: "AI「単独で行動させたい時は、それぞれの単独行動を選んでみてくださいね！」" },
+      { highlight: "#executeUnit1SlotBtn,#executeUnit2SlotBtn", text: "AI「単独で行動させたい時は、それぞれの単独行動を選んでみてくださいね！」" },
 
       {
-        highlight: "#storyEndTurnBtn",
+        highlight: "#endTurnBtn",
         text: "AI「それでは次のターンに行きましょう！相手の行動が来ますよ！」",
         waitAction: true,
         setup() {
@@ -399,7 +371,7 @@ function setHighlight(selector) {
         }
       },
 
-      { text: "AI「回避できましたね！残った方は必中属性でした。回避できません。そこで便利な機能があります。」" },
+      { text: "AI「回避できましたね！残った方は必中属性です。回避できません。そこで便利な機能があります。」" },
 
       {
         highlight: ".supportDefenseBtn",
@@ -413,7 +385,7 @@ function setHighlight(selector) {
       { text: "AI「いい感じです！2on2ならではの技ですね！ピンチの時はアリかもしれません！」" },
 
       {
-  highlight: "#storyEndTurnBtn",
+  highlight: "#endTurnBtn",
   text: "AI「ターン終了を押して、反撃です！」",
   waitAction: true,
   setup() {
@@ -423,7 +395,7 @@ function setHighlight(selector) {
 },
 
       {
-      highlight: "#storyPlayerA .teamModeBtn",
+      highlight: "#playerA .teamModeBtn",
         text: "AI「画面上部、分散型って書いてありますよね。実は戦型がふたつあるんです。自分チームのここを押してみましょう！」",
         waitAction: true,
         setup() {
@@ -436,7 +408,7 @@ function setHighlight(selector) {
       { text: "AI「デメリットとしては、1番機が被弾する扱いになる、援護防御は使えない、[挑発]システムがつかえないというところですね。」" },
 
       {
-        highlight: "#storyPlayerA .teamModeBtn",
+        highlight: "#playerA .teamModeBtn",
         text: "AI「統合型は後で試してもらうとして、[挑発]、行きましょう！分散型に戻してください！」",
         waitAction: true,
         setup() {
@@ -446,7 +418,7 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: "#storyPlayerA .tauntSystemBtn",
+        highlight: "#playerA .tauntSystemBtn",
         text: "AI「挑発が使えます！早速押してみましょう！」",
         waitAction: true,
         setup() {
@@ -456,11 +428,11 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: "#storyTauntTarget2Btn",
+        highlight: "#attackLog [data-team-unit-key='unit2']",
         text: "AI「画面下部です！2機目のトレーニングマシンを指定してみましょう！」",
         waitAction: true,
         setup() {
-        battleEngine.allow(["__tutorial_locked__"]);
+        battleEngine.allow(["tauntTarget"]);
           battleEngine.on("tauntTarget", () => advanceTutorial());
         }
       },
@@ -469,7 +441,7 @@ function setHighlight(selector) {
       { text: "AI「統合型の場合も1番機が挑発されていたとしても1.5倍ダメージです！つまり分散型で、相手にその機体にフォーカスさせることを強いる行動ですね！」" },
 
       {
-        highlight: "#storyPlayerB .tauntSystemBtn",
+        highlight: "#playerB .tauntSystemBtn",
         text: "AI「今度は挑発されたPLAYER B側を操作してみましょう。決戦ボタンを押してください！」",
         waitAction: true,
         setup() {
@@ -479,10 +451,11 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: "#storyDuelUnit1Btn,#storyDuelUnit2Btn",
-        text: "AI「画面下部、決戦する機体を選べます！選んでください！」",
+        highlight: "#attackLog [data-team-unit-key]",
+        text: "AI「画面下部、PLAYER B側の決戦機体を選べます！選んでください！」",
         waitAction: true,
         setup() {
+          battleEngine.allow(["duelSelected"]);
           battleEngine.on("duelSelected", () => advanceTutorial());
         }
       },
@@ -490,7 +463,7 @@ function setHighlight(selector) {
       { text: "AI「ピンク色になりましたね！自分の選んだ決戦機体と、相手が選んでいるフォーカス機体が決戦状態となり、ピンク色の機体同士で2倍のダメージが入るようになります！効果は5ターン！」" },
 
 {
-        highlight: "#storyPlayerA .tauntSystemBtn",
+        highlight: "#playerA .tauntSystemBtn",
         text: "AI「ハイリスクハイリターン！ここで押せるのが「打破」です！打破ボタンを押してみましょう！」",
         waitAction: true,
         setup() {
@@ -503,7 +476,7 @@ function setHighlight(selector) {
       },
 
       {
-        highlight: "#storyAttackLog [data-breakthrough-player='A'][data-bet='10']",
+        highlight: "#attackLog [data-breakthrough-player='A'][data-bet='10']",
         text: "AI「画面下部に、0～10のボタンが出ましたね！10を選んでみましょう！」",
         waitAction: true,
         setup() {
@@ -597,8 +570,7 @@ function renderFreeModeSelect() {
       return;
     }
 
-    battleEngine.renderOneOnOneTraining({ root: getRoot(), free: true });
-    battleEngine.setLog("フリー演習です。");
+    ctx.showPopup("通常戦闘への接続がありません");
     }
 
     function renderFreeTwoOnTwo() {
@@ -620,8 +592,7 @@ function renderFreeModeSelect() {
       return;
     }
 
-    battleEngine.renderTwoOnTwoTraining({ root: getRoot(), free: true });
-    battleEngine.setLog("2on2フリー演習です。");
+    ctx.showPopup("通常戦闘への接続がありません");
     }
 
   function clearChapter1() {

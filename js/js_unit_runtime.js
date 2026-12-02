@@ -126,6 +126,8 @@ function normalizeForms(unit) {
       evadeMax:
         typeof formData.evadeMax === "number" ? formData.evadeMax : unit.evadeMax,
       ...(typeof formData.storyEnergyMax === "number" ? { storyEnergyMax: formData.storyEnergyMax } : {}),
+      ...(typeof formData.criticalRate === "number" ? { criticalRate: formData.criticalRate } : {}),
+      ...(formData.displayHp ? { displayHp: formData.displayHp } : {}),
       slots,
       ownedSlotOrder,
       rollableSlotOrder,
@@ -648,6 +650,7 @@ export function createBattleState(unit) {
     evadeGoldCap: EVADE_OVER_CAP_LIMIT,
     evadeRedCap: defaultForm.evadeMax,
 
+    storyMaskHp: !!defaultForm.displayHp,
     criticalBoosts: [],
     criticalRollSeq: 0,
 
@@ -691,7 +694,8 @@ storyDamageReductionRate: Number(unit.storyDamageReductionRate || 0),
 export function getCriticalRate(state) {
   if (!state) return 5;
   const boosts = Array.isArray(state.criticalBoosts) ? state.criticalBoosts : [];
-  return 5 + boosts.length * 4 + Number(state.storyCriticalBonusRate || 0);
+  const base = state.forms?.[state.formId]?.criticalRate ?? 5;
+  return base + boosts.length * 4 + Number(state.storyCriticalBonusRate || 0);
 }
 
 export function spendEvadeForCritical(state) {
