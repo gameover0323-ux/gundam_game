@@ -1,3 +1,4 @@
+import { canActivateShield, activateShield } from "./js_special_actions.js";
 import {
   setForm,
   getStateEffect,
@@ -71,7 +72,7 @@ function zeroOwnRuleEvade(state, context = {}) {
   }
 
   if (state) {
-    state.evade = 0;
+    reduceEvade(state, state.evade);
     normalizeEvadeCapState(state);
   }
 
@@ -87,7 +88,7 @@ function zeroEnemyRuleEvade(defender, context = {}) {
   }
 
   if (defender) {
-    defender.evade = 0;
+    reduceEvade(defender, defender.evade);
     normalizeEvadeCapState(defender);
   }
 
@@ -103,7 +104,7 @@ function consumeEnemyRuleEvade(defender, amount, context = {}) {
   }
 
   if (!defender) return false;
-  defender.evade = Math.max(0, Number(defender.evade || 0) - amount);
+  reduceEvade(defender, amount);
   normalizeEvadeCapState(defender);
   return true;
 }
@@ -360,10 +361,7 @@ export function canUseUnicornSpecial(state, specialKey, context = {}) {
   }
 
   if (special.effectType === "unicorn_shield") {
-    return {
-      allowed: state.unicornShieldCount > 0,
-      message: state.unicornShieldCount > 0 ? null : "シールド残数がありません"
-    };
+    return canActivateShield(state, { countKey: "unicornShieldCount" });
   }
 
   if (
@@ -415,21 +413,7 @@ export function executeUnicornSpecial(state, specialKey, context = {}) {
   }
 
   if (special.effectType === "unicorn_shield") {
-    if (state.unicornShieldCount <= 0) {
-      return {
-        handled: true,
-        message: "シールド残数がありません"
-      };
-    }
-
-    state.unicornShieldCount -= 1;
-    state.shieldActive = true;
-
-    return {
-      handled: true,
-      redraw: true,
-      message: `シールド発動。残り${state.unicornShieldCount}`
-    };
+    return activateShield(state, { countKey: "unicornShieldCount" });
   }
 
   if (special.effectType === "unicorn_resonance") {

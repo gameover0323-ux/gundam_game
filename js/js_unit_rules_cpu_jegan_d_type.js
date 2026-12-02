@@ -1,3 +1,5 @@
+import { addEvade, reduceEvade, normalizeEvadeCapState, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
+import { canActivateShield, activateShield } from "./js_special_actions.js";
 import { setForm } from "./js_unit_runtime.js";
 
 import {
@@ -76,7 +78,7 @@ function consumeRuleEvade(state, amount, context = {}) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade = Math.max(0, Number(state.evade || 0) - amount);
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -88,7 +90,7 @@ function addRuleEvade(state, amount, context = {}) {
     return adapter.addTeamEvade(ownerPlayer, state, amount);
   }
 
-  state.evade = Math.max(0, Number(state.evade || 0)) + amount;
+  addEvade(state, amount);
   return amount;
 }
 
@@ -280,8 +282,8 @@ function cpuStarkLimiter(state, messages, context) {
     ? state.overEvadeCap
     : Number(state.evadeMax || 0);
 
-  const nextEvadeMax = Math.max(1, currentRedCap) * 2;
-  const nextEvade = getRuleEvade(state, context) * 2;
+  const nextEvadeMax = Math.min(EVADE_OVER_CAP_LIMIT, Math.max(1, currentRedCap) * 2);
+  const nextEvade = Math.min(EVADE_OVER_CAP_LIMIT, getRuleEvade(state, context) * 2);
 
   addRuleAction(state, 1, context);
   setRuleEvadeExact(state, nextEvade, context);
@@ -289,7 +291,8 @@ function cpuStarkLimiter(state, messages, context) {
   state.overEvadeMode = true;
   state.overEvadeCap = nextEvadeMax;
   state.overEvadeBaseMax = state.evadeMax;
-  state.overEvadeAbsoluteMax = null;
+  state.evadeRedCap = nextEvadeMax;
+  normalizeEvadeCapState(state);
   state.jeganStarkLimiterActive = true;
 
   addLog(messages, `CPUスタークジェガン：リミッター解除 赤上限${nextEvadeMax} 所持回避${nextEvade}`);
@@ -321,12 +324,9 @@ function cpuEwacHeal(state, messages, context) {
 }
 
 function activateCpuShield(state, rate, messages, label) {
-  if (state.jeganShieldHalfCount <= 0) return;
-  if (state.jeganShieldActive) return;
-  if (!chance(rate)) return;
-
-  state.jeganShieldHalfCount -= 1;
-  state.jeganShieldActive = true;
+  const options = { countKey: "jeganShieldHalfCount", activeKey: "jeganShieldActive" };
+  if (!canActivateShield(state, options).allowed || !chance(rate)) return;
+  activateShield(state, options);
 
   addLog(messages, `${label}：シールド半減を起動`);
 }

@@ -1,3 +1,4 @@
+import { setEvadeMax } from "./js_evade_stock.js";
 import { setForm, addEvade, reduceEvade, normalizeEvadeCapState } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
 
@@ -267,7 +268,7 @@ function setEnemyEvadeZero(enemyState, context = {}) {
     return;
   }
 
-  enemyState.evade = 0;
+  reduceEvade(enemyState, enemyState.evade);
   normalizeEvadeCapState(enemyState);
 }
 
@@ -295,12 +296,7 @@ function applyPackEvadeMax(state) {
   const bonus = Math.max(0, Number(state.gselfEvadeMaxBonusByPack?.[formId] || 0));
   const nextMax = base + bonus;
 
-  state.evadeMax = nextMax;
-  state.evadeRedCap = Math.max(
-    nextMax,
-    Math.min(Number(state.evadeRedCap || nextMax), Number(state.evadeGoldCap || 50))
-  );
-
+  setEvadeMax(state, nextMax);
   normalizeEvadeCapState(state);
 }
 
@@ -572,6 +568,7 @@ export function getGSelfDerivedState(state) {
   return {
     status,
     slots,
+    evadeMax: state.evadeMax,
     specials: buildChangeSpecials(state)
   };
 }

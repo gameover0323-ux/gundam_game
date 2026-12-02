@@ -1,3 +1,4 @@
+import { addEvade } from "./js_evade_stock.js";
 import {
   setForm,
   getStateEffect,
@@ -64,8 +65,7 @@ function addRuleEvadeAtLeast(state, amount, context = {}) {
     return adapter.addTeamEvade(ownerPlayer, state, add);
   }
 
-  state.evade = Math.max(0, Number(state.evade || 0)) + add;
-  normalizeEvadeCapState(state);
+  addEvade(state, add);
   return add;
 }
 
@@ -90,7 +90,7 @@ function zeroEnemyRuleEvade(defender, context = {}) {
   }
 
   if (defender) {
-    defender.evade = 0;
+    reduceEvade(defender, defender.evade);
     normalizeEvadeCapState(defender);
   }
 

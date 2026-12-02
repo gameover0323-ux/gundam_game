@@ -1,3 +1,4 @@
+import { setEvadeMax } from "./js_evade_stock.js";
 import {
   setForm,
   addEvade,
@@ -178,7 +179,8 @@ function ensureV2DynamicEvadeCap(state) {
     state.v2DynamicEvadeMax = getV2BaseEvadeMax(state);
   }
 
-  state.evadeMax = state.v2DynamicEvadeMax;
+  setEvadeMax(state, state.v2DynamicEvadeMax);
+  state.v2DynamicEvadeMax = state.evadeMax;
   state.maxEvade = state.v2DynamicEvadeMax;
 
   normalizeEvadeCapState(state);
@@ -207,13 +209,14 @@ function addCap(state, amount) {
   if (usesV2DynamicEvadeCap(state)) {
     ensureV2DynamicEvadeCap(state);
     state.v2DynamicEvadeMax = Math.max(0, Number(state.v2DynamicEvadeMax || 0) + add);
-    state.evadeMax = state.v2DynamicEvadeMax;
+    setEvadeMax(state, state.v2DynamicEvadeMax);
+  state.v2DynamicEvadeMax = state.evadeMax;
     state.maxEvade = state.v2DynamicEvadeMax;
     normalizeEvadeCapState(state);
     return;
   }
 
-  state.evadeMax = Math.max(0, Number(state.evadeMax || 0) + add);
+  setEvadeMax(state, Number(state.evadeMax || 0) + add);
   state.maxEvade = state.evadeMax;
   normalizeEvadeCapState(state);
 }
@@ -224,19 +227,19 @@ function reduceCap(state, amount) {
   if (usesV2DynamicEvadeCap(state)) {
     ensureV2DynamicEvadeCap(state);
     state.v2DynamicEvadeMax = Math.max(0, Number(state.v2DynamicEvadeMax || 0) - sub);
-    state.evadeMax = state.v2DynamicEvadeMax;
+    setEvadeMax(state, state.v2DynamicEvadeMax);
+  state.v2DynamicEvadeMax = state.evadeMax;
     state.maxEvade = state.v2DynamicEvadeMax;
     normalizeEvadeCapState(state);
     return;
   }
 
-  state.evadeMax = Math.max(0, Number(state.evadeMax || 0) - sub);
+  setEvadeMax(state, Number(state.evadeMax || 0) - sub);
   state.maxEvade = state.evadeMax;
   normalizeEvadeCapState(state);
 }
 
 function addEvadeWithAssaultCapRule(state, amount, context = {}) {
-  const beforeEvade = getRuleEvade(state, context);
   const beforeMax = getV2CurrentEvadeMax(state);
 
   addRuleEvade(state, amount, context);
@@ -247,9 +250,6 @@ function addEvadeWithAssaultCapRule(state, amount, context = {}) {
     addCap(state, afterEvade - beforeMax);
   }
 
-  if (!getAdapter(context)) {
-    state.evade = Math.max(beforeEvade + Number(amount || 0), Number(state.evade || 0));
-  }
 }
 
 function v2CannonDamage(state, base = 150) {
@@ -349,7 +349,8 @@ function changeForm(state, nextForm, context = {}) {
 
   if (nextForm === "assault" || nextForm === "assault_buster" || nextForm === "assault_buster_cannon") {
     state.v2DynamicEvadeMax = getV2BaseEvadeMax(state);
-    state.evadeMax = state.v2DynamicEvadeMax;
+    setEvadeMax(state, state.v2DynamicEvadeMax);
+  state.v2DynamicEvadeMax = state.evadeMax;
     state.maxEvade = state.v2DynamicEvadeMax;
   }
 

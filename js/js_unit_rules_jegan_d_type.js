@@ -1,3 +1,5 @@
+import { addEvade, reduceEvade, normalizeEvadeCapState, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
+import { activateShield } from "./js_special_actions.js";
 import { setForm } from "./js_unit_runtime.js";
 
 function ensureJeganState(state) {
@@ -74,7 +76,7 @@ function consumeRuleEvade(state, amount, context) {
   }
 
   if (!state || Number(state.evade || 0) < amount) return false;
-  state.evade -= amount;
+  reduceEvade(state, amount);
   return true;
 }
 
@@ -86,7 +88,7 @@ function addRuleEvade(state, amount, context) {
     return adapter.addTeamEvade(ownerPlayer, state, amount);
   }
 
-  state.evade = Math.max(0, Number(state.evade || 0)) + amount;
+  addEvade(state, amount);
   return amount;
 }
 
@@ -190,7 +192,7 @@ function zeroOwnRuleEvade(state, context) {
     return adapter.zeroEvade(ownerPlayer, state);
   }
 
-  if (state) state.evade = 0;
+  if (state) reduceEvade(state, state.evade);
   return true;
 }
 
@@ -202,7 +204,7 @@ function zeroEnemyRuleEvade(defender, context) {
     return adapter.zeroEvade(enemyPlayer, defender);
   }
 
-  if (defender) defender.evade = 0;
+  if (defender) reduceEvade(defender, defender.evade);
   return true;
 }
 
@@ -474,22 +476,7 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
     }
 
     case "jegan_shield": {
-      if (state.jeganShieldHalfCount <= 0) {
-        return {
-          handled: true,
-          redraw: true,
-          message: "シールド残数がない"
-        };
-      }
-
-      state.jeganShieldHalfCount -= 1;
-      state.jeganShieldActive = true;
-
-      return {
-        handled: true,
-        redraw: true,
-        message: "シールド：このターンの被ダメージ半減"
-      };
+      return activateShield(state, { countKey: "jeganShieldHalfCount", activeKey: "jeganShieldActive" });
     }
 
     case "jegan_request_arms": {
@@ -609,8 +596,8 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
         ? state.overEvadeCap
         : Number(state.evadeMax || 0);
 
-      const nextEvadeMax = Math.max(1, currentRedCap) * 2;
-      const nextEvade = Math.max(0, getRuleEvade(state, context)) * 2;
+      const nextEvadeMax = Math.min(EVADE_OVER_CAP_LIMIT, Math.max(1, currentRedCap) * 2);
+      const nextEvade = Math.min(EVADE_OVER_CAP_LIMIT, Math.max(0, getRuleEvade(state, context)) * 2);
 
       addRuleAction(state, 1, context);
 
@@ -620,7 +607,8 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
       state.overEvadeMode = true;
       state.overEvadeCap = nextEvadeMax;
       state.overEvadeBaseMax = state.evadeMax;
-      state.overEvadeAbsoluteMax = null;
+      state.evadeRedCap = nextEvadeMax;
+      normalizeEvadeCapState(state);
       state.jeganStarkLimiterActive = true;
 
       return {
