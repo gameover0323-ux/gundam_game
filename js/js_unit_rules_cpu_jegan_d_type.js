@@ -1,4 +1,4 @@
-import { addEvade, reduceEvade, normalizeEvadeCapState, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
+import { addEvade, reduceEvade, setPersistentEvadeCap, setEvadeStock, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
 import { canActivateShield, activateShield } from "./js_special_actions.js";
 import { setForm } from "./js_unit_runtime.js";
 
@@ -104,17 +104,17 @@ function setRuleEvadeExact(state, amount, context = {}) {
     adapter.zeroEvade(ownerPlayer, state);
 
     if (team?.unit1 === state) {
-      team.unit1.evade = value;
+      setEvadeStock(team.unit1, value);
     } else if (team?.unit2 === state) {
-      team.unit2.evade = value;
+      setEvadeStock(team.unit2, value);
     } else if (team?.unit1) {
-      team.unit1.evade = value;
+      setEvadeStock(team.unit1, value);
     }
 
     return true;
   }
 
-  if (state) state.evade = value;
+  if (state) setEvadeStock(state, value);
   return true;
 }
 
@@ -288,11 +288,7 @@ function cpuStarkLimiter(state, messages, context) {
   addRuleAction(state, 1, context);
   setRuleEvadeExact(state, nextEvade, context);
 
-  state.overEvadeMode = true;
-  state.overEvadeCap = nextEvadeMax;
-  state.overEvadeBaseMax = state.evadeMax;
-  state.evadeRedCap = nextEvadeMax;
-  normalizeEvadeCapState(state);
+  setPersistentEvadeCap(state, nextEvadeMax);
   state.jeganStarkLimiterActive = true;
 
   addLog(messages, `CPUスタークジェガン：リミッター解除 赤上限${nextEvadeMax} 所持回避${nextEvade}`);

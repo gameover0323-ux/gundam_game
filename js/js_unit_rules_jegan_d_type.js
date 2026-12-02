@@ -1,4 +1,4 @@
-import { addEvade, reduceEvade, normalizeEvadeCapState, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
+import { addEvade, reduceEvade, setPersistentEvadeCap, setEvadeStock, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
 import { canActivateShield, activateShield, applyShieldDamage } from "./js_special_actions.js";
 import { setForm } from "./js_unit_runtime.js";
 
@@ -608,11 +608,7 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
       zeroOwnRuleEvade(state, context);
       addRuleEvade(state, nextEvade, context);
 
-      state.overEvadeMode = true;
-      state.overEvadeCap = nextEvadeMax;
-      state.overEvadeBaseMax = state.evadeMax;
-      state.evadeRedCap = nextEvadeMax;
-      normalizeEvadeCapState(state);
+      setPersistentEvadeCap(state, nextEvadeMax);
       state.jeganStarkLimiterActive = true;
 
       return {

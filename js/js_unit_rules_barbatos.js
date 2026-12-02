@@ -464,7 +464,7 @@ export function executeBarbatosSpecial(state, specialKey, context = {}) {
 
     if (ev >= 6 && enemy) {
       consumeRuleEvade(state, ev, context);
-      enemy.evade = 0;
+      reduceEvade(enemy, enemy.evade);
 
       return {
         handled: true,
@@ -674,7 +674,7 @@ export function onBarbatosActionResolved(attacker, defender, context = {}) {
   }
 
   if (context.slotKey === "slot1" && attacker.formId === "decisive" && context.hitCount > 0 && defender) {
-    defender.evade = 0;
+    reduceEvade(defender, defender.evade);
     messages.push("太刀〈いなし〉命中：相手回避0");
   }
 

@@ -1,3 +1,4 @@
+import { addEvade } from "./js_evade_stock.js";
 import { resolveSlotEffect } from "./js_slot_effects.js";
 import {
   applyUnitDerivedState,
@@ -77,7 +78,7 @@ export function create2v2BreakthroughEngine(ctx) {
         }
 
         if (actor) {
-          actor.evade = Math.max(0, Number(actor.evade || 0)) + value;
+          addEvade(actor, value);
         }
 
         return value;

@@ -9,11 +9,23 @@ export function normalizeEvadeCapState(state) {
   const base = stock(state.evadeMax);
   const previousBase = stock(state.overEvadeBaseMax ?? base);
   const current = stock(typeof state.evade === "number" ? state.evade : base);
-  // A lower base may preserve only stock that was valid before the change.
   const previousCap = Math.max(previousBase, stock(state.overEvadeCap), stock(state.evadeRedCap));
-  const cap = Math.max(base, Math.min(current, previousCap));
+  const previousStock = typeof state.evadeLastStock === "number" ? stock(state.evadeLastStock) : current;
+  // Only valid stock carries into a different base. At the same base an
+  // explicitly granted red capacity (e.g. doubling a maximum) is allowed.
+  let cap = previousCap;
+  if (base !== previousBase) {
+    cap = Math.min(current, previousCap);
+  } else if (typeof state.evadeLastStock !== "number") {
+    cap = Math.min(current, previousCap);
+  } else if (current < previousStock) {
+    // Temporary excess is spent first; only actual consumption of retained stock lowers the red cap.
+    cap -= Math.max(0, Math.min(previousStock, previousCap) - Math.min(current, previousCap));
+  }
+  cap = Math.max(base, stock(cap));
   state.evadeMax = base;
   state.evade = current;
+  state.evadeLastStock = current;
   state.overEvadeBaseMax = base;
   state.overEvadeAbsoluteMax = EVADE_OVER_CAP_LIMIT;
   state.evadeGoldCap = EVADE_OVER_CAP_LIMIT;
@@ -26,6 +38,23 @@ export function setEvadeMax(state, maximum) {
   if (!state) return;
   normalizeEvadeCapState(state);
   state.evadeMax = stock(maximum);
+  normalizeEvadeCapState(state);
+}
+
+// Separate from ordinary gains: only rules explicitly granting capacity use this.
+export function setPersistentEvadeCap(state, maximum) {
+  if (!state) return;
+  normalizeEvadeCapState(state);
+  const cap = Math.max(state.evadeMax, stock(maximum));
+  state.overEvadeCap = cap;
+  state.evadeRedCap = cap;
+  state.overEvadeMode = cap > state.evadeMax;
+}
+
+export function setEvadeStock(state, value) {
+  if (!state) return;
+  normalizeEvadeCapState(state);
+  state.evade = stock(value);
   normalizeEvadeCapState(state);
 }
 
@@ -46,10 +75,8 @@ export function reduceEvade(state, amount = 1) {
 export function doubleEvadeRedCap(state) {
   if (!state) return;
   normalizeEvadeCapState(state);
-  state.evade = stock(state.evade * 2);
-  state.overEvadeCap = Math.max(state.evadeMax, state.evade);
-  state.evadeRedCap = state.overEvadeCap;
-  normalizeEvadeCapState(state);
+  setEvadeStock(state, state.evade * 2);
+  setPersistentEvadeCap(state, Math.max(state.evadeMax, state.evade));
 }
 
 export function clampGoldEvadeAtTurnEnd(state) {

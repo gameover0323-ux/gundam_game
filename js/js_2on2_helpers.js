@@ -260,13 +260,18 @@ export function create2v2Helpers({ getBattleMode, getTeam }) {
     if (!isUnifiedTeam(playerKey) || !actor) return callback();
 
     const team = getTeam(playerKey);
-    const backup = actor.evade;
-
+    const keys = ["evade", "evadeMax", "evadeLastStock", "overEvadeCap", "overEvadeBaseMax",
+      "overEvadeAbsoluteMax", "overEvadeMode", "evadeGoldCap", "evadeRedCap"];
+    const backup = keys.map(key => [key, Object.prototype.hasOwnProperty.call(actor, key), actor[key]]);
     actor.evade = getUnifiedEvade(team);
-    const result = callback();
-    actor.evade = backup;
-
-    return result;
+    try {
+      return callback();
+    } finally {
+      for (const [key, hadValue, value] of backup) {
+        if (hadValue) actor[key] = value;
+        else delete actor[key];
+      }
+    }
   }
 
   function resetUnifiedActionCount(team) {

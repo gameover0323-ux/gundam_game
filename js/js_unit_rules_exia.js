@@ -1,3 +1,4 @@
+import { setEvadeMax, setEvadeStock } from "./js_evade_stock.js";
 import {
   setForm,
   addEvade,
@@ -150,7 +151,7 @@ function repairTransform(state) {
   changeForm(state, "repair", { preserveHp: false, preserveEvade: true });
   state.hp = 100;
   state.maxHp = 100;
-  state.evadeMax = 3;
+  setEvadeMax(state, 3);
   state.shieldCount = 3;
   state.shieldActive = false;
   state.exiaRepairGutsUsed = false;
@@ -464,14 +465,12 @@ export function onExiaAfterSlotResolved(state, slotNumber, payload = {}) {
       const ownerPlayer = getOwnerPlayer(context);
 
       if (adapter?.applyToUnifiedPartners && ownerPlayer && adapter.applyToUnifiedPartners(ownerPlayer, unit => {
-        unit.evade = Number(unit.evade || 0) * 2;
-        normalizeEvadeCapState(unit);
+        setEvadeStock(unit, Number(unit.evade || 0) * 2);
       })) {
         return { redraw: true, message: "粒子放出：統合回避倍加" };
       }
 
-      state.evade *= 2;
-      normalizeEvadeCapState(state);
+      setEvadeStock(state, state.evade * 2);
       return { redraw: true, message: "粒子放出：回避倍加" };
     }
 
