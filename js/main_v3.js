@@ -2048,6 +2048,10 @@ isOnlineSpectator,
   getCurrentActionLabel: () => currentActionLabel,
 
   isTeamBattleMode,
+  isChallengeMode,
+  getPlayerState,
+  canExecuteSpecialForPlayer,
+  hasPendingChoice: () => !!pendingChoice,
 
   autoResolveBossQteIfNeeded,
   clearBattleNotice,

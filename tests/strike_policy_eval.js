@@ -72,6 +72,17 @@ export function runRoundRobinBattle(unitA, unitB, seed, detail=false, aggressive
   while(g.attacks.length&&!g.winner){
    if(++loops>200)throw Error("QTE loop "+lastAction);
    const aP=g.ac?.ownerPlayer||g.player,dP=g.ac?.enemyPlayer||other(aP),a=S[aP],d=S[dP];
+   if(challenge&&dP==="B"){
+    if(a.unitId==="strike_gundam"&&a.formId==="launcher"&&strikePolicy!=="old"){
+      const damage=g.attacks.reduce((n,x)=>n+Number(x.damage||0)*(x.criticalHit?2:1),0);
+      const need=Math.max(0,d.hp-damage);
+      const spend=Math.min(Math.max(0,a.hp-1),Math.ceil(need*2));
+      // Against Devil's final form, leave endurance's last HP to the next attack.
+      if(spend>0&&(need*2<=a.hp-100||d.hp<=300&&need*2<=a.hp-50)&&spec(aP,"agni_output_unlock",spend))continue;
+    }
+    if(!qte.confirmBossAttack())throw Error("Boss confirmation stalled");
+    rec("boss auto");continue;
+   }
    if(hasConfusedAttack(a)){qte.takeHit(0);rec("confused");continue}
    // Attack-window specials, at most once per turn.
    if(a.unitId==="wing_zero"&&a.evade>=3&&a.hp>250&&d.hp<=Math.floor(a.hp/3)&&spec(aP,"buster_unlock",Math.floor(a.hp/3)))continue;

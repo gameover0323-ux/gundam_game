@@ -579,6 +579,7 @@ export function renderAttackChoicesUI({
   onEvade,
   onSupportDefense,
   canSupportDefense,
+  onResolveBossAttack,
   attackLog: targetLog
 }) {
   const attackLog = targetLog || document.getElementById("attackLog");
@@ -630,9 +631,8 @@ export function renderAttackChoicesUI({
 
     row.innerHTML = `
       ${index + 1}発目：${attack.damage}ダメージ ${tags}
-      <button class="hitBtn">被弾</button>
-      <button class="evadeBtn">回避</button>
-      ${supportButtonHtml}
+      ${onResolveBossAttack ? "" : '<button class="hitBtn">被弾</button><button class="evadeBtn">回避</button>'}
+      ${onResolveBossAttack ? "" : supportButtonHtml}
     `;
 
     const hitBtn = row.querySelector(".hitBtn");
@@ -658,6 +658,13 @@ export function renderAttackChoicesUI({
 
     attackLog.appendChild(row);
   });
+
+  if (typeof onResolveBossAttack === "function" && currentAttack.length > 0) {
+    const button = document.createElement("button");
+    button.textContent = "攻撃確定（ボス自動解決）";
+    button.addEventListener("click", onResolveBossAttack);
+    attackLog.appendChild(button);
+  }
 
   if (currentAttack.length === 0 && !battleNotice && !currentActionHeader && !currentActionLabel) {
     attackLog.textContent = "攻撃解決済み";
