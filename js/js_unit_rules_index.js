@@ -15,6 +15,7 @@ import {
   getZGundamDerivedState,
   executeZGundamSpecial,
   onZGundamTurnEnd,
+  onZGundamTurnStart,
   onZGundamBeforeSlot,
   onZGundamEnemyBeforeSlot,
   onZGundamAfterSlotResolved,
@@ -677,6 +678,7 @@ story_gm: {
     getDerivedState: getZGundamDerivedState,
     executeSpecial: executeZGundamSpecial,
     onTurnEnd: onZGundamTurnEnd,
+    onTurnStart: onZGundamTurnStart,
     onBeforeSlot: onZGundamBeforeSlot,
     onEnemyBeforeSlot: onZGundamEnemyBeforeSlot,
     onAfterSlotResolved: onZGundamAfterSlotResolved,
@@ -858,6 +860,7 @@ cpu_gundam_mc: {
   cpu_z_gundam: {
   getDerivedState: getCpuZGundamDerivedState,
   onTurnEnd: onCpuZGundamTurnEnd,
+  onTurnStart: onZGundamTurnStart,
   onBeforeSlot: onCpuZGundamBeforeSlot,
   onAfterSlotResolved: onCpuZGundamAfterSlotResolved,
   onActionResolved: onCpuZGundamActionResolved,

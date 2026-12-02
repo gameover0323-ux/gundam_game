@@ -1,3 +1,4 @@
+import { beginConfusedTurn, endConfusedTurn } from "./js_confuse_turn.js";
 import { tickReservedActionsAtTurnEnd } from "./js_reserved_actions.js";
 
 export function createBattleFlow(ctx) {
@@ -372,8 +373,7 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
   });
 }
 
-    actor.isConfusedTurn = false;
-    actor.confuseHits = 0;
+    endingUnits.forEach(endConfusedTurn);
 
     ctx.clearBattleNotice();
     ctx.clearCurrentAction();
@@ -423,6 +423,7 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
     const startMessages = [];
     for (const unit of startingUnits) {
       if (!isAliveUnit(unit)) continue;
+      beginConfusedTurn(unit);
       const result = ctx.executeUnitTurnStart?.(unit, {
         ownerPlayer: enemyPlayer,
         enemyPlayer: actorPlayer,

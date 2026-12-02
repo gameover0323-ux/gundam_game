@@ -1,3 +1,4 @@
+import { hasConfusedAttack } from "./js_confuse_turn.js";
 export function createAttackResolution(ctx) {
   function isTeamBattleMode() {
     const mode = ctx.getBattleMode ? ctx.getBattleMode() : "";
@@ -236,7 +237,7 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = getAttackActor(ctxAtk, attackerPlayer);
+    const attacker = ctx.getCurrentAttack()[index]?.attacker || getAttackActor(ctxAtk, attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
 
     if (ctxAtk && typeof ctxAtk.enemyEvadeBefore !== "number") {
@@ -399,7 +400,8 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = getAttackActor(ctxAtk, attackerPlayer);
+    const attacker = ctx.getCurrentAttack()[index]?.attacker || getAttackActor(ctxAtk, attackerPlayer);
+    if (hasConfusedAttack(attacker)) return takeHit(index);
     const defender = ctx.getCombatTargetState(defenderPlayer);
     const currentAttack = ctx.getCurrentAttack();
     const attack = currentAttack[index];
@@ -521,7 +523,8 @@ export function createAttackResolution(ctx) {
     const ctxAtk = ctx.getCurrentAttackContext();
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
-    const attacker = getAttackActor(ctxAtk, attackerPlayer);
+    const attacker = ctx.getCurrentAttack()[index]?.attacker || getAttackActor(ctxAtk, attackerPlayer);
+    if (hasConfusedAttack(attacker)) return takeHit(index);
     const defenderTeam = ctx.getTeam(defenderPlayer);
 
     if (!defenderTeam || defenderTeam.mode !== "split") {

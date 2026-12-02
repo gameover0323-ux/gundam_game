@@ -1,3 +1,4 @@
+import { hasConfusedAttack } from "./js_confuse_turn.js";
 export function createBossQteAutoResolver(ctx) {
   function shouldCpuUseEvade(defender) {
     if (!defender) return false;
@@ -40,10 +41,10 @@ export function createBossQteAutoResolver(ctx) {
     const attackerPlayer = "A";
     const defenderPlayer = "B";
 
-    const attacker = (context.ownerUnitKey && ctx.getTeam?.(attackerPlayer)?.[context.ownerUnitKey])
+    const defaultAttacker = (context.ownerUnitKey && ctx.getTeam?.(attackerPlayer)?.[context.ownerUnitKey])
       || ctx.getPlayerState(attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
-    if (!attacker || !defender) return false;
+    if (!defaultAttacker || !defender) return false;
 
     const defenderTeam =
       typeof ctx.getTeam === "function"
@@ -59,6 +60,7 @@ export function createBossQteAutoResolver(ctx) {
 
     while (currentAttack.length > 0) {
       const attack = currentAttack[0];
+      const attacker = attack?.attacker || defaultAttacker;
       const sourceLabel =
         attack?.sourceLabel || `${attacker.name} ${context.slotNumber}.${context.slotLabel}`;
       const baseDamage = attack ? attack.damage : 0;
@@ -77,7 +79,8 @@ export function createBossQteAutoResolver(ctx) {
         twoVtwoAdapter: ctx.twoVtwoAdapter || null
       };
 
-      const customEvade = ctx.executeUnitModifyEvadeAttempt(
+      const confused = hasConfusedAttack(attacker);
+      const customEvade = confused ? null : ctx.executeUnitModifyEvadeAttempt(
         defender,
         attacker,
         attack,
@@ -109,7 +112,7 @@ export function createBossQteAutoResolver(ctx) {
 
           continue;
         }
-      } else if (!attack?.cannotEvade && shouldCpuUseEvade(defender)) {
+      } else if (!confused && !attack?.cannotEvade && shouldCpuUseEvade(defender)) {
         const evadeResult = ctx.resolveEvadeAttack({
           defender,
           currentAttack,

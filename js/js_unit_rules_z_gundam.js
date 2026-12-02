@@ -279,6 +279,15 @@ export function getZGundamDerivedState(state) {
     return result;
   }
 
+  // Sure-hit belongs to the owner turn, not to a particular form.
+  const sureHit = getStateEffect(state, "z_bio_next_sure_hit");
+  if (state.formId === "wr" && sureHit?.activeForTurn) {
+    result.status.push("このターンの攻撃: 必中");
+    for (const [key, slot] of Object.entries(state.baseSlots || {})) {
+      if (slot.effect?.type !== "attack") continue;
+      result.slots[key] = { effect: { ...slot.effect, cannotEvade: true, addedCannotEvade: true } };
+    }
+  }
   return result;
 }
 
@@ -355,6 +364,14 @@ export function executeZGundamSpecial(state, specialKey, context = {}) {
   };
 }
 
+export function onZGundamTurnStart(state) {
+  const sureHit = getStateEffect(state, "z_bio_next_sure_hit");
+  if (!sureHit?.pendingActivation) return { redraw: false, message: null };
+  sureHit.pendingActivation = false;
+  sureHit.activeForTurn = true;
+  return { redraw: true, message: "このターンの攻撃が必中" };
+}
+
 export function onZGundamTurnEnd(state, context = {}) {
   const sureHit = getStateEffect(state, "z_bio_next_sure_hit");
 
@@ -403,14 +420,6 @@ export function onZGundamBeforeSlot(state, rolledSlotNumber, context = {}) {
   state.z_usedExRifleThisAction = false;
   state.z_usedHyperMegaThisAction = false;
   state.z_usedBio3ExThisAction = false;
-
-  const sureHit = getStateEffect(state, "z_bio_next_sure_hit");
-
-  if (sureHit && sureHit.pendingActivation) {
-    sureHit.pendingActivation = false;
-    sureHit.activeForTurn = true;
-    redraw = true;
-  }
 
   if (state.formId === "ms") {
     if (rolledSlotNumber === 1 && state.z_exRifle) {

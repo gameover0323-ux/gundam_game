@@ -126,7 +126,7 @@ export function takeHit({
         cancelled: true,
         attack: null,
         finalDamage: 0,
-        damageMessage: null
+        damageMessage: "ビームコンフューズ：攻撃無効"
       };
     }
 
