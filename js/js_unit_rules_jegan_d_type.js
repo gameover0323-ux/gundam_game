@@ -1,5 +1,5 @@
 import { addEvade, reduceEvade, normalizeEvadeCapState, EVADE_OVER_CAP_LIMIT } from "./js_evade_stock.js";
-import { activateShield } from "./js_special_actions.js";
+import { canActivateShield, activateShield, applyShieldDamage } from "./js_special_actions.js";
 import { setForm } from "./js_unit_runtime.js";
 
 function ensureJeganState(state) {
@@ -376,6 +376,10 @@ export function canUseJeganSpecial(state, specialKey, context = {}) {
       allowed: false,
       message: "特殊行動データが見つからない"
     };
+  }
+
+  if (special.effectType === "jegan_shield") {
+    return canActivateShield(state, { countKey: "jeganShieldHalfCount", activeKey: "jeganShieldActive" });
   }
 
   if (
@@ -1132,8 +1136,8 @@ export function modifyJeganTakenDamage(defender, attacker, attack, damage) {
     messages.push("アーマー：ダメージ-5");
   }
 
-  if (defender.jeganShieldActive) {
-    nextDamage = Math.floor(nextDamage / 2);
+  if (defender.jeganShieldActive && !attack?.ignoreReduction) {
+    nextDamage = applyShieldDamage(nextDamage, attack, defender, "jeganShieldActive");
     messages.push("シールド：ダメージ半減");
   }
 

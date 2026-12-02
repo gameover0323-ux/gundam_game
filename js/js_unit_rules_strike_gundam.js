@@ -19,8 +19,6 @@ function ensureStrikeState(state) {
   if (typeof state.strikePackCooldown !== "number") state.strikePackCooldown = 0;
   if (typeof state.strikePackFreeSelect !== "boolean") state.strikePackFreeSelect = true;
   if (typeof state.strikeOsCheckUsedThisTurn !== "boolean") state.strikeOsCheckUsedThisTurn = false;
-  if (typeof state.strikeShieldStock !== "number") state.strikeShieldStock = 3;
-  if (typeof state.strikeShieldActive !== "boolean") state.strikeShieldActive = false;
   if (typeof state.strikeSwordIssenUsed !== "boolean") state.strikeSwordIssenUsed = false;
   if (typeof state.strikeSwordNoEvade !== "boolean") state.strikeSwordNoEvade = false;
   if (typeof state.strikeSwordAwakened !== "boolean") state.strikeSwordAwakened = false;
@@ -361,6 +359,7 @@ export function getStrikeDerivedState(state) {
   }
 
   clampSwordNoEvade(state);
+  if (state.formId === "sword" && state.strikeSwordNoEvade) result.evadeMax = 0;
   return result;
 }
 
@@ -810,11 +809,6 @@ export function modifyStrikeTakenDamage(defender, attacker, attack, damage) {
 
   let finalDamage = damage;
   const messages = [];
-
-  if (defender.strikeShieldActive) {
-    finalDamage = Math.ceil(finalDamage / 2);
-    messages.push("シールド: ダメージ半減");
-  }
 
   if (defender.strikeLauncherDamageVulnerable) {
     finalDamage = Math.ceil(finalDamage * 1.5);

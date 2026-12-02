@@ -1,3 +1,4 @@
+import { applyShieldDamage } from "./js_special_actions.js";
 import { reduceEvade } from "./js_evade_stock.js";
 
 export function createAttackResolution(ctx) {
@@ -564,7 +565,7 @@ export function createAttackResolution(ctx) {
       });
     }
 
-    const baseDamage = Math.floor(damageBeforeSupport / 2);
+    const baseDamage = applyShieldDamage(Math.floor(damageBeforeSupport / 2), attack, supportUnit);
 
     const modifiedDamage = ctx.executeUnitModifyTakenDamage(
       supportUnit,

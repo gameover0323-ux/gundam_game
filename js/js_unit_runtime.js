@@ -1,3 +1,4 @@
+import { canActivateShield } from "./js_special_actions.js";
 import { unitRulesMap } from "./js_unit_rules_index.js";
 
 import { EVADE_OVER_CAP_LIMIT, normalizeEvadeCapState, setEvadeMax, addEvade, reduceEvade, doubleEvadeRedCap, clampGoldEvadeAtTurnEnd } from "./js_evade_stock.js";
@@ -625,6 +626,10 @@ export function executeUnitSpecial(state, specialKey, context = {}) {
 }
 
 export function executeUnitCanUseSpecial(state, specialKey, context = {}) {
+  if (state.specials?.[specialKey]?.effectType === "shield") {
+    const availability = canActivateShield(state);
+    if (!availability.allowed) return availability;
+  }
   const rules = unitRulesMap[state.unitId];
 
   if (rules && rules.canUseSpecial) {

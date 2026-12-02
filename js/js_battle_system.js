@@ -1,3 +1,4 @@
+import { applyShieldDamage } from "./js_special_actions.js";
 import { addEvade, reduceEvade, normalizeEvadeCapState } from "./js_unit_runtime.js";
 
 export function createAttack(damage, count, options = {}) {
@@ -44,9 +45,7 @@ export function calculateDamage(attack, defender) {
   let dmg = attack.damage;
 
   if (!attack.ignoreReduction) {
-    if (defender.shieldActive) {
-      dmg = Math.floor(dmg / 2);
-    }
+    dmg = applyShieldDamage(dmg, attack, defender);
 
     const storyReduction = Math.max(0, Number(defender.storyDamageReductionRate || 0));
     if (storyReduction > 0) {

@@ -284,8 +284,17 @@ function setupCpu2v2TurnStart() {
 
     if (!actor || !enemyState) return;
 
+    // Standard one-turn shields expire for every participant, not just the focused unit.
     actor.shieldActive = false;
     enemyState.shieldActive = false;
+    if (ctx.isTeamBattleMode && ctx.isTeamBattleMode() && ctx.getTeam) {
+      for (const player of [actorPlayer, enemyPlayer]) {
+        const team = ctx.getTeam(player);
+        for (const unit of [team?.unit1, team?.unit2]) {
+          if (unit) unit.shieldActive = false;
+        }
+      }
+    }
 
 let turnEndResult = { redraw: false, message: null, requestChoice: null };
 

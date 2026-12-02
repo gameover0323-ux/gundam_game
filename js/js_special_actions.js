@@ -33,3 +33,8 @@ export function executeCommonSpecial(state, specialKey) {
     message: null
   };
 }
+
+// Ordinary shield reduction is identical in normal hits and cover defence.
+export function applyShieldDamage(damage, attack, state, activeKey = "shieldActive") {
+  return state?.[activeKey] && !attack?.ignoreReduction ? Math.floor(damage / 2) : damage;
+}
