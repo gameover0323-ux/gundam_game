@@ -125,6 +125,7 @@ function normalizeForms(unit) {
       hp: typeof formData.hp === "number" ? formData.hp : unit.hp,
       evadeMax:
         typeof formData.evadeMax === "number" ? formData.evadeMax : unit.evadeMax,
+      ...(typeof formData.storyEnergyMax === "number" ? { storyEnergyMax: formData.storyEnergyMax } : {}),
       slots,
       ownedSlotOrder,
       rollableSlotOrder,
@@ -625,7 +626,8 @@ export function createBattleState(unit) {
   const initialSpecials = cloneSpecials(defaultForm.specials, defaultForm.specialOrder);
 
   return {
-    unitId: unit.id,
+    unitId: unit.rulesUnitId || unit.id,
+    sourceUnitId: unit.id,
     battleRecordId: unit.battleRecordId || unit.id,
     battleRecordIgnore: unit.battleRecordIgnore === true,
     bossGroupId: unit.bossGroupId || "",
@@ -675,6 +677,10 @@ export function createBattleState(unit) {
     z_bioSlot3Ex: false,
     z_usedBio3ExThisAction: false,
     stateEffects: {},
+    ...(typeof defaultForm.storyEnergyMax === "number" ? {
+      storyEnergyMax: defaultForm.storyEnergyMax,
+      storyEnergy: defaultForm.storyEnergyMax
+    } : {}),
     storyLevel: Number(unit.storyLevel || 0),
 storyCriticalBonusRate: Number(unit.storyCriticalBonusRate || 0),
 storyDamageReductionRate: Number(unit.storyDamageReductionRate || 0),

@@ -506,35 +506,7 @@ function toggleTeamMode(playerKey) {
 }
 
 function createTeam(unit1, unit2) {
-  return {
-    unit1: createBattleState(unit1),
-    unit2: createBattleState(unit2),
-    mode: "split",
-    activeUnitKey: "unit1",
-    focusUnitKey: "unit1",
-    modeChangeLockedThisTurn: false,
-    tauntState: {
-      tauntTargetPlayer: null,
-      tauntTargetUnitKey: null,
-      tauntOwnerPlayer: null,
-      tauntTurns: 0,
-      duelActive: false,
-      duelAUnitKey: null,
-      duelBUnitKey: null,
-      duelTurns: 0,
-      cooldown: 0,
-      disabledThisTurn: false
-    },
-    unified: {
-      baseHpA: 0,
-      baseHpB: 0,
-      totalDamage: 0,
-      healA: 0,
-      healB: 0,
-      baseActionCount: 1,
-      actionCount: 1
-    }
-  };
+  return twoVtwoCore.createTeam(unit1, unit2);
 }
 function isUnifiedTeam(playerKey) {
   return twoVtwoHelpers.isUnifiedTeam(playerKey);
@@ -1284,42 +1256,22 @@ function startStoryFreeBattle(modeOrConfig = "1v1", maybeOptions = {}) {
     ? config.enemyUnits
     : [defaultTraining1, defaultTraining2];
 
- if (mode === "2v1boss") {
+ if (mode === "2v1boss" || mode === "1v2boss") {
   battleMode = "challenge2v2";
-  battleInitController.initChallenge2v2(allyUnits, [enemyUnits[0]]);
+  battleInitController.initChallenge2v2(allyUnits, enemyUnits);
 } else if (mode === "2v2") {
   battleMode = "vscpu2v2";
   init2v2(allyUnits, enemyUnits);
 } else if (mode === "1v1boss") {
   battleMode = "challenge1v1";
-  battleInitController.initChallenge1v1(allyUnits[0], enemyUnits[0]);
+  battleInitController.initChallenge1v1(allyUnits[0], enemyUnits[0], { allowCompanion: false });
 } else {
   battleMode = "vscpu1v1";
-  battleInitController.init1v1(allyUnits[0], enemyUnits[0]);
+  battleInitController.init1v1(allyUnits[0], enemyUnits[0], { allowCompanion: false });
 }
 
-    function forceShowStoryBattleScreen() {
-    showScreen("battle");
-
-    document.getElementById("storyModeRoot")?.remove();
-    document.getElementById("title")?.style.setProperty("display", "none");
-    document.getElementById("select")?.style.setProperty("display", "none");
-    document.getElementById("onlineRoom")?.style.setProperty("display", "none");
-    document.getElementById("battle")?.style.setProperty("display", "block");
-
-    redrawBattleBoards();
-  }
-
-  forceShowStoryBattleScreen();
-
-  requestAnimationFrame(() => {
-    forceShowStoryBattleScreen();
-  });
-
-  setTimeout(() => {
-    forceShowStoryBattleScreen();
-  }, 0);
-
+  // The shared initializer already shows the normal battle screen.
+  // Do not schedule a second transition that could remove a later story scene.
   const buttonWrap = document.createElement("div");
   buttonWrap.id = "storyFreeBattleButtons";
   buttonWrap.style.position = "fixed";
@@ -2735,6 +2687,8 @@ playerStatsUi = createPlayerStatsUi({
   renderFeedbackViewer
 });
 battleInitController = createBattleInitController({
+  getBattleMode: () => battleMode,
+  setBattleMode: value => { battleMode = value; },
   createBattleState,
   createTeam,
   resetActionCount,

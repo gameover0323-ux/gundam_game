@@ -1,3 +1,4 @@
+import { getSelectedStoryCompanion, decorateStoryUnitForBattle } from "./story_battle_roster.js";
 import { getStoryCreateUnit } from "./story_units.js";
 import { loadStorySave, saveStorySave } from "./story_save.js";
 
@@ -48,12 +49,7 @@ function decorateChapterBossUnit(unit) {
 }
 
 function getSelectedCompanionUnit(save) {
-  const companionId = save.createUnits?.proto_create_gundam?.lab?.companion || "none";
-  if (companionId === "none") return null;
-  if (save.companionUnits?.[companionId]?.unlocked !== true) return null;
-
-  const unit = STORY_COMPANION_UNIT_MAP[companionId];
-  return unit ? clone(unit) : null;
+  return getSelectedStoryCompanion({ id: "proto_create_gundam" }, save);
 }
 
 function getChapter3BossStage(save) {
@@ -238,7 +234,7 @@ export function createStoryChapterBossController(ctx) {
       mode: companionUnit ? "2v1boss" : "1v1boss",
       allowModeSwitch: false,
       exitLabel: "チャプターボスを中断",
-      allyUnits,
+      allyUnits: allyUnits.map(decorateStoryUnitForBattle),
       enemyUnits: [bossUnit],
       onWin: renderGundamBossVictory,
       onLose: renderGundamBossDefeat,
@@ -272,7 +268,7 @@ export function createStoryChapterBossController(ctx) {
     const save = loadStorySave();
     const protoUnit = getStoryCreateUnit("proto_create_gundam");
     const companionUnit = getSelectedCompanionUnit(save);
-    return companionUnit ? [protoUnit, companionUnit] : [protoUnit];
+    return (companionUnit ? [protoUnit, companionUnit] : [protoUnit]).map(decorateStoryUnitForBattle);
   }
 
   function startChapter3Stage1Boss() {

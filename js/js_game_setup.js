@@ -1,3 +1,4 @@
+import { getStoryCreateUnit } from "../story/story_units.js";
 import { loadStorySave } from "../story/story_save.js";
 import {
   buildCreateGundamLiberalUnit,
@@ -331,7 +332,10 @@ HPがもりもり減る代わりに回避に
   }
 
   function getDebugUnits() {
-    return Array.isArray(ctx.debugUnits) ? ctx.debugUnits : [];
+    return Array.isArray(ctx.debugUnits)
+      ? ctx.debugUnits.map(unit => unit?.id === "proto_create_gundam"
+          ? getStoryCreateUnit("proto_create_gundam") : unit).filter(Boolean)
+      : [];
   }
 
   function canUseDebugUnit() {

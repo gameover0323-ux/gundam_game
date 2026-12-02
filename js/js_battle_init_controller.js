@@ -1,3 +1,5 @@
+import { buildLocalSingleBattleSides } from "../story/story_battle_roster.js";
+
 export function createBattleInitController(ctx) {
   function resetCommonBattleRuntime({ logText }) {
     ctx.setCurrentTurn(1);
@@ -24,7 +26,10 @@ export function createBattleInitController(ctx) {
     ctx.showScreen("battle");
   }
 
-  function init1v1(unitA, unitB) {
+  function init1v1(unitA, unitB, options = {}) {
+    if (options.allowCompanion !== false && expandSingleBattle(unitA, unitB)) return;
+    ctx.setTeamA(null);
+    ctx.setTeamB(null);
     ctx.setPlayerAState(ctx.createBattleState(unitA));
     ctx.setPlayerBState(ctx.createBattleState(unitB));
 
@@ -52,16 +57,19 @@ export function createBattleInitController(ctx) {
     ctx.setPlayerBState(teamB.unit1);
 
     ctx.resetActionCount(teamA.unit1);
-    ctx.resetActionCount(teamA.unit2);
+    if (teamA.unit2) ctx.resetActionCount(teamA.unit2);
     ctx.resetActionCount(teamB.unit1);
-    ctx.resetActionCount(teamB.unit2);
+    if (teamB.unit2) ctx.resetActionCount(teamB.unit2);
 
     resetCommonBattleRuntime({
       logText: "バトル開始待機中"
     });
   }
 
-  function initChallenge1v1(unitA, bossUnit) {
+  function initChallenge1v1(unitA, bossUnit, options = {}) {
+    if (options.allowCompanion !== false && expandSingleBattle(unitA, bossUnit)) return;
+    ctx.setTeamA(null);
+    ctx.setTeamB(null);
     ctx.setPlayerAState(ctx.createBattleState(unitA));
     ctx.setPlayerBState(ctx.createBattleState(bossUnit));
 
@@ -74,39 +82,17 @@ export function createBattleInitController(ctx) {
   }
 
   function initChallenge2v2(unitsA, bossUnits) {
-    const teamA = ctx.createTeam(unitsA[0], unitsA[1]);
+    return init2v2(unitsA, bossUnits);
+  }
 
-    const teamB = {
-      unit1: ctx.createBattleState(bossUnits[0]),
-      unit2: bossUnits[1] ? ctx.createBattleState(bossUnits[1]) : null,
-
-      mode: "split",
-      activeUnitKey: "unit1",
-      focusUnitKey: "unit1",
-
-      unified: {
-        baseHpA: 0,
-        baseHpB: 0,
-        totalDamage: 0,
-        healA: 0,
-        healB: 0
-      }
-    };
-
-    ctx.setTeamA(teamA);
-    ctx.setTeamB(teamB);
-
-    ctx.setPlayerAState(teamA.unit1);
-    ctx.setPlayerBState(teamB.unit1);
-
-    ctx.resetActionCount(teamA.unit1);
-    ctx.resetActionCount(teamA.unit2);
-    ctx.resetActionCount(teamB.unit1);
-    if (teamB.unit2) ctx.resetActionCount(teamB.unit2);
-
-    resetCommonBattleRuntime({
-      logText: "2機チャレンジバトル開始"
-    });
+  function expandSingleBattle(unitA, unitB) {
+    const mode = ctx.getBattleMode?.();
+    if (!["1v1", "vscpu1v1", "challenge1v1"].includes(mode)) return false;
+    const roster = buildLocalSingleBattleSides(unitA, unitB, mode);
+    if (!roster) return false;
+    ctx.setBattleMode(roster.mode);
+    init2v2(roster.allyUnits, roster.enemyUnits);
+    return true;
   }
 
   return {

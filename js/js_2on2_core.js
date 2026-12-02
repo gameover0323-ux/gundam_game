@@ -312,7 +312,7 @@ export function create2v2Core(ctx) {
 
   function createTeam(unit1, unit2) {
     const state1 = copySourceMetaToBattleState(ctx.createBattleState(unit1), unit1);
-    const state2 = copySourceMetaToBattleState(ctx.createBattleState(unit2), unit2);
+    const state2 = unit2 ? copySourceMetaToBattleState(ctx.createBattleState(unit2), unit2) : null;
 
     return {
       unit1: state1,

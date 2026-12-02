@@ -1,3 +1,4 @@
+import { getSelectedStoryCompanion, decorateStoryUnitForBattle } from "./story_battle_roster.js";
 import { story_gundam } from "../js/js_units_story_gundam.js";
 import { getStoryCreateUnit } from "./story_units.js";
 import {
@@ -124,19 +125,7 @@ export function createStoryLearningBattleController(ctx) {
   }
   
   function decorateStoryBattleUnit(unit) {
-    const cloned = cloneUnit(unit);
-    const levelUnitId =
-      cloned.id === "create_gundam_liberal"
-        ? "create_gundam_liberal"
-        : cloned.id;
-
-    const bonus = getStoryLevelBattleBonus(levelUnitId);
-
-    cloned.storyLevel = bonus.level;
-    cloned.storyCriticalBonusRate = bonus.criticalRateBonus;
-    cloned.storyDamageReductionRate = bonus.damageReductionRate;
-
-    return cloned;
+    return decorateStoryUnitForBattle(unit);
   }
 
   function getUnitById(unitId) {
@@ -595,15 +584,7 @@ GA戦闘はクリエイトガンダムリベラル専用です。
     }
 
   function startSingleLearningBattle(ally, enemy) {
-    const save = loadStorySave();
-    const companionId = save.createUnits?.proto_create_gundam?.lab?.companion || "none";
-    const canUseCompanion =
-      ally.id === "proto_create_gundam" &&
-      companionId !== "none" &&
-      save.companionUnits?.[companionId]?.unlocked === true;
-
-    const companionUnit = canUseCompanion ? getUnitById(companionId) : null;
-
+    const companionUnit = getSelectedStoryCompanion(ally);
     const playerUnits = companionUnit ? [ally, companionUnit] : [ally];
     const battlePlayerUnits = playerUnits.map(decorateStoryBattleUnit);
     const battleEnemyUnits = [enemy];
