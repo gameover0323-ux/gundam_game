@@ -1,3 +1,5 @@
+import { getTeamAttackGroup, getLiveAttackUnit, recordTeamAttackOutcome, getLiveActionTarget } from "./js_2on2_attack_context.js";
+
 export function createAttackResolution(ctx) {
   function isTeamBattleMode() {
     const mode = ctx.getBattleMode ? ctx.getBattleMode() : "";
@@ -61,14 +63,17 @@ export function createAttackResolution(ctx) {
       ctx.setCurrentAttackContext(null);
       ctx.setCurrentAttackContexts([]);
 
-      for (const context of contexts) {
-        const attacker = context.attacker;
-        const defender = ctx.getCombatTargetState(context.enemyPlayer);
+      for (let i = 0; i < contexts.length; i++) {
+        const context = contexts[i];
+        const attacker = getLiveAttackUnit(ctx, context);
+        const defender = getLiveActionTarget(ctx, context);
+        if (!attacker || !defender) continue;
 
         rememberLastEnemyAttackType(defender, context);
 
         const actionResult = ctx.executeUnitActionResolved(attacker, defender, {
           ...context,
+          twoVtwoAdapter: ctx.twoVtwoAdapter || null,
           allEvaded:
             context.totalCount > 0 &&
             context.hitCount === 0 &&
@@ -80,9 +85,10 @@ export function createAttackResolution(ctx) {
         }
 
         if (Array.isArray(actionResult.appendAttacks) && actionResult.appendAttacks.length > 0) {
-          ctx.setCurrentAttack(actionResult.appendAttacks);
-          ctx.setCurrentAttackContext({
+          const follow = {
+            groupId: context.groupId,
             ownerPlayer: context.ownerPlayer,
+            ownerUnitKey: context.ownerUnitKey,
             enemyPlayer: context.enemyPlayer,
             slotKey: context.slotKey,
             slotNumber: context.slotNumber,
@@ -92,7 +98,15 @@ export function createAttackResolution(ctx) {
             hitCount: 0,
             evadeCount: 0,
             appendedFrom: context.slotLabel || null
-          });
+          };
+          ctx.setCurrentAttack(actionResult.appendAttacks.map(attack => ({
+            ...attack,
+            groupId: follow.groupId,
+            ownerPlayer: follow.ownerPlayer,
+            ownerUnitKey: follow.ownerUnitKey
+          })));
+          ctx.setCurrentAttackContext({ ...follow });
+          ctx.setCurrentAttackContexts([follow, ...contexts.slice(i + 1)]);
           ctx.redrawBattleBoards();
           ctx.renderAttackChoices();
           return;
@@ -104,6 +118,7 @@ export function createAttackResolution(ctx) {
         }
       }
 
+      ctx.redrawBattleBoards();
       ctx.renderAttackLogText("攻撃解決済み");
       return;
     }
@@ -116,8 +131,8 @@ export function createAttackResolution(ctx) {
       return;
     }
 
-    const attacker = ctx.getPlayerState(context.ownerPlayer);
-    const defender = ctx.getCombatTargetState(context.enemyPlayer);
+    const attacker = getLiveAttackUnit(ctx, context);
+    const defender = getLiveActionTarget(ctx, context);
 
     ctx.setCurrentAttackContext(null);
 
@@ -125,6 +140,7 @@ export function createAttackResolution(ctx) {
 
     const actionResult = ctx.executeUnitActionResolved(attacker, defender, {
       ...context,
+      twoVtwoAdapter: ctx.twoVtwoAdapter || null,
       allEvaded:
         context.totalCount > 0 &&
         context.hitCount === 0 &&
@@ -141,6 +157,7 @@ export function createAttackResolution(ctx) {
       ctx.setCurrentAttack(actionResult.appendAttacks);
       ctx.setCurrentAttackContext({
         ownerPlayer: context.ownerPlayer,
+        ownerUnitKey: context.ownerUnitKey || null,
         enemyPlayer: context.enemyPlayer,
         slotKey: context.slotKey,
         slotNumber: context.slotNumber,
@@ -228,15 +245,19 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const currentAttack = ctx.getCurrentAttack();
+    const attack = currentAttack[index];
+    if (!attack) return;
+    const group = getTeamAttackGroup(ctx, attack);
+    const attacker = getLiveAttackUnit(ctx, group || ctxAtk, attack);
     const defender = ctx.getCombatTargetState(defenderPlayer);
 
     if (ctxAtk && typeof ctxAtk.enemyEvadeBefore !== "number") {
       ctxAtk.enemyEvadeBefore = Number(defender?.evade || 0);
     }
-
-    const currentAttack = ctx.getCurrentAttack();
-    const attack = currentAttack[index];
+    if (group && typeof group.enemyEvadeBefore !== "number") {
+      group.enemyEvadeBefore = ctx.twoVtwoAdapter?.getEvade?.(defenderPlayer, defender) ?? Number(defender?.evade || 0);
+    }
     const damagePreview = attack ? attack.damage : 0;
 
     recordResolvedAttack(ctxAtk, attack);
@@ -344,6 +365,7 @@ export function createAttackResolution(ctx) {
       ctx.appendBattleNotice(`${defender.name}は撃墜された`);
     }
 
+    recordTeamAttackOutcome(ctx, attack, "hit", defender, hitResult?.finalDamage);
     if (ctxAtk) {
       ctxAtk.hitCount++;
       ctxAtk.damageDealt = Number(ctxAtk.damageDealt || 0) + Number(hitResult?.finalDamage || 0);
@@ -391,10 +413,11 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
     const currentAttack = ctx.getCurrentAttack();
     const attack = currentAttack[index];
+    if (!attack) return;
+    const attacker = getLiveAttackUnit(ctx, getTeamAttackGroup(ctx, attack) || ctxAtk, attack);
 
     recordResolvedAttack(ctxAtk, attack);
 
@@ -439,6 +462,7 @@ export function createAttackResolution(ctx) {
       currentAttack.splice(index, 1);
 
       if (ctxAtk) ctxAtk.evadeCount++;
+      recordTeamAttackOutcome(ctx, attack, "evade", defender);
 
       if (currentAttack.length === 0) {
         finishCurrentAttackResolution();
@@ -468,6 +492,7 @@ export function createAttackResolution(ctx) {
       currentAttack.splice(index, 1);
 
       if (ctxAtk) ctxAtk.evadeCount++;
+      recordTeamAttackOutcome(ctx, attack, "evade", defender);
 
       if (currentAttack.length === 0) {
         finishCurrentAttackResolution();
@@ -489,6 +514,7 @@ export function createAttackResolution(ctx) {
     }
 
     if (ctxAtk) ctxAtk.evadeCount++;
+    recordTeamAttackOutcome(ctx, attack, "evade", defender);
 
     if (currentAttack.length === 0) {
       finishCurrentAttackResolution();
@@ -513,7 +539,7 @@ export function createAttackResolution(ctx) {
     const ctxAtk = ctx.getCurrentAttackContext();
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const attacker = getLiveAttackUnit(ctx, getTeamAttackGroup(ctx, attack) || ctxAtk, attack);
     const defenderTeam = ctx.getTeam(defenderPlayer);
 
     if (!defenderTeam || defenderTeam.mode !== "split") {
@@ -599,6 +625,8 @@ export function createAttackResolution(ctx) {
     currentAttack.splice(index, 1);
 
     if (ctxAtk) ctxAtk.hitCount++;
+    recordTeamAttackOutcome(ctx, attack, "hit", supportUnit, finalDamage);
+    if (ctxAtk && !getTeamAttackGroup(ctx, attack)) ctxAtk.lastHitTargetUnitKey = supportKey;
 
     ctx.appendBattleNotice(
       `${supportUnit.name}が援護防御：回避1消費、${Math.max(0, finalDamage)}ダメージ`

@@ -58,6 +58,51 @@ export function createOnline2v2ActionSync(ctx) {
     }
   }
 
+  // Preserve the sender's completed result for Unicorn matches: resonance,
+  // awakening and damage reduction can roll random numbers during these actions.
+  // JSON string preserves empty maps/arrays through Firebase's object encoding.
+  function buildUnicornResult(type) {
+    if (!["slot2v2", "special2v2", "qte2v2"].includes(type)) return null;
+    const teamA = ctx.getTeam("A");
+    const teamB = ctx.getTeam("B");
+    if (!teamA || !teamB) return null;
+    if (![teamA.unit1, teamA.unit2, teamB.unit1, teamB.unit2].some(unit =>
+      unit?.unitId === "unicorn_gundam" || unit?.unitId === "cpu_unicorn_gundam")) return null;
+    return JSON.stringify({
+      teamA, teamB,
+      currentTurn: ctx.getCurrentTurn(),
+      currentPlayer: ctx.getCurrentPlayer(),
+      currentAttack: ctx.getCurrentAttack(),
+      currentAttackContext: ctx.getCurrentAttackContext(),
+      currentAttackContexts: ctx.getCurrentAttackContexts(),
+      pendingChoice: ctx.getPendingChoice(),
+      battleNotice: ctx.getBattleNotice(),
+      currentActionHeader: ctx.getCurrentActionHeader(),
+      currentActionLabel: ctx.getCurrentActionLabel()
+    });
+  }
+
+  function applyUnicornResult(json) {
+    const result = JSON.parse(json);
+    if (!result?.teamA?.unit1 || !result?.teamB?.unit1 || !Array.isArray(result.currentAttack)) return false;
+    ctx.setTeamA(result.teamA);
+    ctx.setTeamB(result.teamB);
+    ctx.setCurrentTurn(result.currentTurn);
+    ctx.setCurrentPlayer(result.currentPlayer);
+    ctx.setCurrentAttack(result.currentAttack);
+    ctx.setCurrentAttackContext(result.currentAttackContext || null);
+    ctx.setCurrentAttackContexts(result.currentAttackContexts || []);
+    ctx.setPendingChoice(result.pendingChoice || null);
+    ctx.setBattleNotice(result.battleNotice || "");
+    ctx.setCurrentActionHeader(result.currentActionHeader || "");
+    ctx.setCurrentActionLabel(result.currentActionLabel || "");
+    ctx.redrawBattleBoards();
+    if (result.pendingChoice) ctx.renderPendingChoice();
+    else if (result.currentAttack.length) ctx.renderAttackChoices();
+    else ctx.renderAttackLogText(result.battleNotice || "行動解決済み");
+    return true;
+  }
+
   function publishAction(type, actor, payload = {}) {
     if (!canPublish(actor)) return;
 
@@ -65,6 +110,8 @@ export function createOnline2v2ActionSync(ctx) {
     if (typeof ctx.setOnlineActionSeq === "function") ctx.setOnlineActionSeq(nextSeq);
 
     const now = Date.now();
+    const resultSnapshotJson = buildUnicornResult(type);
+    if (resultSnapshotJson) payload = { ...payload, resultSnapshotJson };
     const action = {
       actionId: nextSeq,
       actionSeq: nextSeq,
@@ -185,6 +232,12 @@ export function createOnline2v2ActionSync(ctx) {
     ctx.setApplyingRemote(true);
 
     try {
+      if (["slot2v2", "special2v2", "qte2v2"].includes(action.type) && typeof action.payload?.resultSnapshotJson === "string") {
+        if (applyUnicornResult(action.payload.resultSnapshotJson)) {
+          if (action.type === "qte2v2") ctx.checkBattleEnd();
+          return;
+        }
+      }
       if (action.type === "criticalBoost2v2") {
         const actor = getCriticalTarget(action);
         if (!actor) return;

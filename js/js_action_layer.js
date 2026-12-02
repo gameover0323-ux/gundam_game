@@ -1018,6 +1018,8 @@ if (result.kind === "attack") {
           const appendAttacks = unitResult.appendAttacks.map((attack) => ({
             ...attack,
             groupId: targetContext?.groupId || attack.groupId,
+            ownerPlayer,
+            ownerUnitKey: scopedOwnerUnitKey,
             sourceLabel: targetContext?.actionLabel || attack.sourceLabel
           }));
 
@@ -1053,6 +1055,7 @@ if (result.kind === "attack") {
         ctx.setCurrentAttack(unitResult.appendAttacks);
         ctx.setCurrentAttackContext({
           ownerPlayer,
+          ownerUnitKey: scopedOwnerUnitKey,
           enemyPlayer,
           slotKey: null,
           slotNumber: null,

@@ -2109,6 +2109,7 @@ bossQteAutoResolver = createBossQteAutoResolver({
 
   getCurrentAttack: () => currentAttack,
   getCurrentAttackContext: () => currentAttackContext,
+  getCurrentAttackContexts: () => currentAttackContexts,
 
   getCurrentActionHeader: () => currentActionHeader,
 

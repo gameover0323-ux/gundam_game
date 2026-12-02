@@ -1,6 +1,6 @@
 export function createSpecialActionController(ctx) {
   function getActorUnitKey(playerKey, actor) {
-    const team = ctx.getTeam?.(playerKey);
+    const team = ctx.getTeam?.(playerKey) || ctx.twoVtwoAdapter?.getOwnerTeam?.(playerKey);
     if (!team || !actor) return null;
     if (team.unit1 === actor) return "unit1";
     if (team.unit2 === actor) return "unit2";
@@ -116,10 +116,7 @@ export function createSpecialActionController(ctx) {
       return false;
     }
 
-    const availability = ctx.withUnifiedEvadeForCheck(
-      playerKey,
-      actor,
-      () => ctx.executeUnitCanUseSpecial(actor, resolvedSpecialKey, {
+    const checkAvailability = () => ctx.executeUnitCanUseSpecial(actor, resolvedSpecialKey, {
         ownerPlayer: playerKey,
         enemyPlayer: ctx.getOpponentPlayer(playerKey),
         enemyState: ctx.getPlayerState(ctx.getOpponentPlayer(playerKey)),
@@ -127,8 +124,11 @@ export function createSpecialActionController(ctx) {
         currentAttackContext: scopedContext,
         currentAttack: scopedAttack,
         twoVtwoAdapter: ctx.twoVtwoAdapter || null
-      })
-    );
+      });
+    // Unicorn rules already query the shared evade via the adapter.
+    const availability = String(special.effectType || "").startsWith("unicorn_")
+      ? checkAvailability()
+      : ctx.withUnifiedEvadeForCheck(playerKey, actor, checkAvailability);
 
     return availability.allowed !== false;
   }

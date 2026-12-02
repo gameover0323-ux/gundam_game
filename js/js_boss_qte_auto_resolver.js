@@ -1,3 +1,5 @@
+import { getTeamAttackGroup, getLiveAttackUnit, recordTeamAttackOutcome } from "./js_2on2_attack_context.js";
+
 export function createBossQteAutoResolver(ctx) {
   function shouldCpuUseEvade(defender) {
     if (!defender) return false;
@@ -40,9 +42,9 @@ export function createBossQteAutoResolver(ctx) {
     const attackerPlayer = "A";
     const defenderPlayer = "B";
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const initialAttacker = ctx.getPlayerState(attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
-    if (!attacker || !defender) return false;
+    if (!initialAttacker || !defender) return false;
 
     const defenderTeam =
       typeof ctx.getTeam === "function"
@@ -58,6 +60,7 @@ export function createBossQteAutoResolver(ctx) {
 
     while (currentAttack.length > 0) {
       const attack = currentAttack[0];
+      const attacker = getLiveAttackUnit(ctx, getTeamAttackGroup(ctx, attack) || context, attack);
       const sourceLabel =
         attack?.sourceLabel || `${attacker.name} ${context.slotNumber}.${context.slotLabel}`;
       const baseDamage = attack ? attack.damage : 0;
@@ -101,6 +104,7 @@ export function createBossQteAutoResolver(ctx) {
 
           currentAttack.splice(0, 1);
           context.evadeCount++;
+          recordTeamAttackOutcome(ctx, attack, "evade", defender);
 
           if (customEvade.message) {
             ctx.appendBattleNotice(customEvade.message);
@@ -117,6 +121,7 @@ export function createBossQteAutoResolver(ctx) {
 
         if (evadeResult.ok) {
           context.evadeCount++;
+          recordTeamAttackOutcome(ctx, attack, "evade", defender);
           continue;
         }
       }
@@ -173,6 +178,7 @@ export function createBossQteAutoResolver(ctx) {
 
       totalDamage += finalDamage;
       hitCount++;
+      recordTeamAttackOutcome(ctx, attack, "hit", defender, finalDamage);
 
       damageBySource.set(
         sourceLabel,
