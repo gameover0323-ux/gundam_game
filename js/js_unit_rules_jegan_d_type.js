@@ -7,6 +7,9 @@ function ensureJeganState(state) {
   if (typeof state.jeganStarkTurns !== "number") state.jeganStarkTurns = 0;
   if (typeof state.jeganEscortTurns !== "number") state.jeganEscortTurns = 0;
   if (typeof state.jeganSlot6Mode !== "string") state.jeganSlot6Mode = "stark";
+  if (typeof state.jeganEwacSlot6Mode !== "string") {
+    state.jeganEwacSlot6Mode = state.jeganSlot6Mode === "support" ? "support" : "search";
+  }
   if (typeof state.jeganStarkRightUsed !== "boolean") state.jeganStarkRightUsed = false;
   if (typeof state.jeganEscortRightUsed !== "boolean") state.jeganEscortRightUsed = false;
   if (typeof state.jeganStarkBarrierUsed !== "boolean") state.jeganStarkBarrierUsed = false;
@@ -24,6 +27,9 @@ function ensureJeganState(state) {
   if (typeof state.jeganEwacGrenadeBonus !== "number") state.jeganEwacGrenadeBonus = 0;
   if (typeof state.jeganEwacSupportFireCount !== "number") state.jeganEwacSupportFireCount = 0;
   if (typeof state.jeganEwacSupportFireUsedThisTurn !== "boolean") state.jeganEwacSupportFireUsedThisTurn = false;
+  if (state.jeganSlot6Mode !== "stark" && state.jeganSlot6Mode !== "escort") state.jeganSlot6Mode = "stark";
+  if (state.jeganStarkRightUsed && !state.jeganEscortRightUsed) state.jeganSlot6Mode = "escort";
+  if (state.jeganEscortRightUsed && !state.jeganStarkRightUsed) state.jeganSlot6Mode = "stark";
 }
 
 function consumeAction(state, amount = 1) {
@@ -216,7 +222,7 @@ function changeForm(state, formId, options = {}) {
 function hasSupportFirePending(state) {
   if (!state || !Array.isArray(state.pendingReservedActions)) return false;
   return state.pendingReservedActions.some(action =>
-    action.id && String(action.id).startsWith("jegan_ewac_support_")
+    action.id && /^(?:cpu_)?jegan_ewac_support_/.test(String(action.id))
   );
 }
 
@@ -317,7 +323,7 @@ export function getJeganDerivedState(state) {
     };
   }
 
-  if (state.formId === "ewac" && state.jeganSlot6Mode === "support") {
+  if (state.formId === "ewac" && state.jeganEwacSlot6Mode === "support") {
     result.slots.slot6 = {
       label: "6EX EWAC捕捉・艦艇援護射撃",
       desc: "相手の回避数が0の時のみ、150ダメージ。射撃",
@@ -390,6 +396,22 @@ export function canUseJeganSpecial(state, specialKey, context = {}) {
     };
   }
 
+  if (special.effectType === "jegan_request_arms") {
+    const isQte = Array.isArray(context.currentAttack) && context.currentAttack.length > 0;
+    if (state.jeganStarkRightUsed && state.jeganEscortRightUsed) {
+      return { allowed: false, message: "両使用権放棄済み" };
+    }
+    if (isQte && state.jeganBarrierTurns > 0) {
+      return { allowed: false, message: "全ダメージ無効バリア発動中" };
+    }
+    if (!isQte && (state.jeganStarkRightUsed || state.jeganEscortRightUsed)) {
+      return { allowed: false, message: "残りの換装権のみ使用可能" };
+    }
+  }
+  if (special.effectType === "jegan_shield" &&
+      (state.jeganShieldHalfCount <= 0 || state.jeganShieldActive || state.jeganBarrierTurns > 0)) {
+    return { allowed: false, message: "シールド使用不可" };
+  }
   return {
     allowed: true,
     message: null
@@ -474,7 +496,7 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
     }
 
     case "jegan_shield": {
-      if (state.jeganShieldHalfCount <= 0) {
+      if (state.jeganShieldHalfCount <= 0 || state.jeganShieldActive || state.jeganBarrierTurns > 0) {
         return {
           handled: true,
           redraw: true,
@@ -502,9 +524,15 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
       }
 
       const isQte = Array.isArray(context.currentAttack) && context.currentAttack.length > 0;
+      if (isQte && state.jeganBarrierTurns > 0) {
+        return { handled: true, redraw: false, message: "全ダメージ無効バリア発動中" };
+      }
+      if (!isQte && (state.jeganStarkRightUsed || state.jeganEscortRightUsed)) {
+        return { handled: true, redraw: false, message: "残りの換装権のみ使用可能" };
+      }
 
       if (isQte) {
-        if (state.jeganSlot6Mode === "stark") {
+        if (state.jeganSlot6Mode === "stark" && !state.jeganStarkRightUsed) {
           state.jeganStarkRightUsed = true;
           state.jeganSlot6Mode = "escort";
           state.jeganBarrierTurns = Math.max(state.jeganBarrierTurns, 1);
@@ -516,6 +544,9 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
           };
         }
 
+        if (state.jeganEscortRightUsed) {
+          return { handled: true, redraw: false, message: "換装権放棄済み" };
+        }
         state.jeganEscortRightUsed = true;
         state.jeganSlot6Mode = "stark";
         state.jeganBarrierTurns = Math.max(state.jeganBarrierTurns, 1);
@@ -685,12 +716,12 @@ export function executeJeganSpecial(state, specialKey, context = {}) {
     }
 
     case "jegan_ewac_analysis": {
-      state.jeganSlot6Mode = state.jeganSlot6Mode === "support" ? "search" : "support";
+      state.jeganEwacSlot6Mode = state.jeganEwacSlot6Mode === "support" ? "search" : "support";
 
       return {
         handled: true,
         redraw: true,
-        message: state.jeganSlot6Mode === "support"
+        message: state.jeganEwacSlot6Mode === "support"
           ? "EWAC分析：6EXに切替"
           : "EWAC分析：6に切替"
       };
@@ -884,22 +915,24 @@ export function onJeganBeforeSlot(state, rolledSlotNumber, context = {}) {
     };
   }
 
-  const messages = [];
+  return { redraw: false, message: null };
+}
 
-  if (state.formId === "stark" && state.jeganTurnCount % 2 === 0) {
-    addRuleEvade(state, 1, context);
-    messages.push("撹乱：偶数ターン回避+1");
+export function onJeganTurnStart(state, context = {}) {
+  ensureJeganState(state);
+  const turn = Number(context.currentTurn);
+  if (!Number.isInteger(turn) || turn < 1 || state.jeganLastPassiveTurn === turn) {
+    return { redraw: false, message: null };
   }
-
-  if (state.formId === "escort" && state.jeganTurnCount % 2 === 1) {
-    addRuleEvade(state, 1, context);
-    messages.push("警戒：奇数ターン回避+1");
-  }
-
-  return {
-    redraw: messages.length > 0,
-    message: messages.join(" / ") || null
-  };
+  state.jeganLastPassiveTurn = turn;
+  const message = state.formId === "stark" && turn % 2 === 0
+    ? "撹乱：偶数ターン回避+1"
+    : state.formId === "escort" && turn % 2 === 1
+      ? "警戒：奇数ターン回避+1"
+      : null;
+  if (!message) return { redraw: false, message: null };
+  addRuleEvade(state, 1, context);
+  return { redraw: true, message };
 }
 
 export function onJeganEnemyBeforeSlot(state, rolledSlotNumber, context = {}) {
@@ -1144,7 +1177,7 @@ export function modifyJeganTakenDamage(defender, attacker, attack, damage) {
     messages.push("アーマー：ダメージ-5");
   }
 
-  if (defender.jeganShieldActive) {
+  if (defender.jeganShieldActive && !attack?.ignoreReduction) {
     nextDamage = Math.floor(nextDamage / 2);
     messages.push("シールド：ダメージ半減");
   }

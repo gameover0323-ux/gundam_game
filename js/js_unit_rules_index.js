@@ -170,6 +170,7 @@ import {
   canUseJeganSpecial,
   executeJeganSpecial,
   onJeganTurnEnd,
+  onJeganTurnStart,
   onJeganBeforeSlot,
   onJeganEnemyBeforeSlot,
   onJeganAfterSlotResolved,
@@ -998,6 +999,7 @@ cpu_jegan_d_type: {
     onActionResolved: onCpuJeganActionResolved,
     onDamaged: onCpuJeganDamaged,
     onTurnEnd: onCpuJeganTurnEnd,
+    onTurnStart: onJeganTurnStart,
     modifyTakenDamage: modifyCpuJeganTakenDamage,
     modifyEvadeAttempt: modifyCpuJeganEvadeAttempt,
     onResolveChoice: onCpuJeganResolveChoice
@@ -1021,6 +1023,7 @@ jegan_d_type: {
   canUseSpecial: canUseJeganSpecial,
   executeSpecial: executeJeganSpecial,
   onTurnEnd: onJeganTurnEnd,
+  onTurnStart: onJeganTurnStart,
   onBeforeSlot: onJeganBeforeSlot,
   onEnemyBeforeSlot: onJeganEnemyBeforeSlot,
   onAfterSlotResolved: onJeganAfterSlotResolved,

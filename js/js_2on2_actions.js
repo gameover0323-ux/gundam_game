@@ -330,6 +330,7 @@ export function create2v2Actions(ctx) {
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
+    if (ctx.processReservedActionsForTrigger?.(currentPlayer, "turn_start")) return;
     const team = ctx.getTeam(currentPlayer);
     if (!team) return;
 
@@ -433,6 +434,7 @@ export function create2v2Actions(ctx) {
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
+    if (ctx.processReservedActionsForTrigger?.(currentPlayer, "turn_start")) return;
     const team = ctx.getTeam(currentPlayer);
     if (!team) return;
 

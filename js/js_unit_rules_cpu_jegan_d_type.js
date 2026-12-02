@@ -250,6 +250,7 @@ function cpuBaseLimiter(state, messages, context) {
 }
 
 function cpuSwitchSlot6(state, messages) {
+  if (state.jeganStarkRightUsed || state.jeganEscortRightUsed) return;
   state.jeganSlot6Mode = state.jeganSlot6Mode === "stark" ? "escort" : "stark";
   addLog(
     messages,
@@ -332,7 +333,7 @@ function activateCpuShield(state, rate, messages, label) {
 }
 
 function abandonArmRightForBarrier(state, messages) {
-  if (state.formId !== "base") return false;
+  if (state.formId !== "base" || state.jeganBarrierTurns > 0) return false;
 
   if (!state.jeganStarkRightUsed && state.jeganSlot6Mode === "stark") {
     state.jeganStarkRightUsed = true;
@@ -369,7 +370,7 @@ function abandonArmRightForBarrier(state, messages) {
 
 function cpuEwacEscapeIfNeeded(state, incomingDamage, messages) {
   if (state.formId !== "ewac") return false;
-  if (state.jeganEwacEscapeUsed) return false;
+  if (state.jeganEwacEscapeUsed || hasPendingEwacSupportFire(state)) return false;
 
   const lethalOrCritical = Number(state.hp || 0) - Number(incomingDamage || 0) <= 50;
   if (!lethalOrCritical && !chance(0.05)) return false;
@@ -498,11 +499,11 @@ export function modifyCpuJeganTakenDamage(defender, attacker, attack, damage) {
     }
   }
 
-  if (defender.formId === "base") {
+  if (!attack?.ignoreReduction && !defender.jeganBarrierTurns && defender.formId === "base") {
     activateCpuShield(defender, 0.2, messages, "CPUジェガンD型");
-  } else if (defender.formId === "stark") {
+  } else if (!attack?.ignoreReduction && !defender.jeganBarrierTurns && defender.formId === "stark") {
     activateCpuShield(defender, 0.25, messages, "CPUスタークジェガン");
-  } else if (defender.formId === "escort") {
+  } else if (!attack?.ignoreReduction && !defender.jeganBarrierTurns && defender.formId === "escort") {
     activateCpuShield(defender, 0.15, messages, "CPUエスコートジェガン");
   }
 

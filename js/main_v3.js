@@ -97,6 +97,7 @@ import {
   executeUnitCanUseSpecial,
   executeUnitResolveChoice,
   executeUnitTurnEnd,
+  executeUnitTurnStart,
   executeTeamTurnStartRules,
   executeUnitBeforeSlot,
   executeUnitEnemyBeforeSlot,
@@ -2028,6 +2029,7 @@ attackResolution = createAttackResolution({
   executeUnitOnDamaged,
   executeUnitModifyTakenDamage,
   executeUnitModifyEvadeAttempt,
+  processReservedActionsForTrigger,
 
   resolveTakeHit,
   resolveEvadeAttack,
@@ -2239,6 +2241,7 @@ setCurrentAttackContexts,
   getPredictableSlotKeys,
 
   executeUnitTurnEnd,
+  executeUnitTurnStart,
   executeTeamTurnStartRules: (playerKey) => {
     const team = getTeam(playerKey);
     return executeTeamTurnStartRules(team, {
@@ -2868,6 +2871,7 @@ twoVtwoAdapter,
 
   resolveSlotEffect,
   runAfterSlotResolvedHook,
+  processReservedActionsForTrigger,
 
   appendBattleNotice,
   clearBattleNotice,

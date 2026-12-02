@@ -40,7 +40,8 @@ export function createBossQteAutoResolver(ctx) {
     const attackerPlayer = "A";
     const defenderPlayer = "B";
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const attacker = (context.ownerUnitKey && ctx.getTeam?.(attackerPlayer)?.[context.ownerUnitKey])
+      || ctx.getPlayerState(attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
     if (!attacker || !defender) return false;
 

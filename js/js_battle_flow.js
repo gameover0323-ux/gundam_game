@@ -1,3 +1,5 @@
+import { tickReservedActionsAtTurnEnd } from "./js_reserved_actions.js";
+
 export function createBattleFlow(ctx) {
   function ensureActionState(state) {
     if (!state) return;
@@ -186,45 +188,13 @@ function setupCpu2v2TurnStart() {
       return;
     }
 
-    const attacker = ctx.getPlayerState(ctx.getCurrentPlayer());
-
-    const reservedStarted =
-      ctx.processReservedActionsForTrigger &&
-      ctx.processReservedActionsForTrigger(ctx.getCurrentPlayer(), "turn_start");
-
-    if (reservedStarted) {
+    if (ctx.getCurrentAttack?.().length > 0) {
+      ctx.renderAttackChoices();
       return;
     }
+    if (ctx.processReservedActionsForTrigger?.(ctx.getCurrentPlayer(), "turn_start")) return;
 
-    if (attacker.pendingReservedAttacks && attacker.pendingReservedAttacks.length > 0) {
-      attacker.pendingReservedAttacks.forEach((reserved) => {
-        reserved.delay = Number(reserved.delay || 0) - 1;
-      });
-
-      const readyIndex = attacker.pendingReservedAttacks.findIndex((reserved) => Number(reserved.delay || 0) <= 0);
-
-      if (readyIndex >= 0) {
-        const reserved = attacker.pendingReservedAttacks.splice(readyIndex, 1)[0];
-        ctx.setCurrentAction(`${attacker.name} の予約攻撃`, reserved.label || "予約攻撃");
-        ctx.setCurrentAttack(reserved.attacks || []);
-        ctx.setCurrentAttackContext({
-          ownerPlayer: ctx.getCurrentPlayer(),
-          enemyPlayer: ctx.getOpponentPlayer(ctx.getCurrentPlayer()),
-          slotKey: null,
-          slotNumber: null,
-          slotLabel: reserved.label || "予約攻撃",
-          slotDesc: reserved.desc || "",
-          totalCount: (reserved.attacks || []).length,
-          hitCount: 0,
-          evadeCount: 0,
-          reservedAttack: true
-        });
-        ctx.redrawBattleBoards();
-        ctx.renderAttackChoices();
-        return;
-      }
-    }
-
+    const attacker = ctx.getPlayerState(ctx.getCurrentPlayer());
     if (!attacker) return;
 
     ensureActionState(attacker);
@@ -317,6 +287,12 @@ function setupCpu2v2TurnStart() {
     const enemyState = ctx.getPlayerState(enemyPlayer);
 
     if (!actor || !enemyState) return;
+
+    if (ctx.processReservedActionsForTrigger?.(actorPlayer, "turn_start")) return;
+
+    const endingTeam = ctx.isTeamBattleMode?.() ? ctx.getTeam?.(actorPlayer) : null;
+    const endingUnits = endingTeam ? [endingTeam.unit1, endingTeam.unit2].filter(Boolean) : [actor];
+    endingUnits.forEach(tickReservedActionsAtTurnEnd);
 
     actor.shieldActive = false;
     enemyState.shieldActive = false;
@@ -442,7 +418,22 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
       resetActionCount(nextActor);
     }
 
-    const turnEndLog = turnEndResult.message || "バトル開始待機中";
+    const startingTeam = ctx.isTeamBattleMode?.() ? ctx.getTeam?.(enemyPlayer) : null;
+    const startingUnits = startingTeam ? [startingTeam.unit1, startingTeam.unit2].filter(Boolean) : [ctx.getPlayerState(enemyPlayer)];
+    const startMessages = [];
+    for (const unit of startingUnits) {
+      if (!isAliveUnit(unit)) continue;
+      const result = ctx.executeUnitTurnStart?.(unit, {
+        ownerPlayer: enemyPlayer,
+        enemyPlayer: actorPlayer,
+        currentTurn: ctx.getCurrentTurn(),
+        team: startingTeam,
+        twoVtwoAdapter: ctx.twoVtwoAdapter || null
+      });
+      if (result?.message) startMessages.push(result.message);
+    }
+
+    const turnEndLog = [turnEndResult.message, ...startMessages].filter(Boolean).join("\n") || "バトル開始待機中";
     if (typeof ctx.setTurnEndLog === "function") {
       ctx.setTurnEndLog(turnEndLog);
     } else {
@@ -456,6 +447,8 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
       ctx.handleChoiceRequest(turnEndResult.requestChoice);
       return;
     }
+
+    if (ctx.processReservedActionsForTrigger?.(enemyPlayer, "turn_start")) return;
 
     if (ctx.isChallengeMode && ctx.isChallengeMode() && ctx.getCurrentPlayer() === "B") {
       if (ctx.isTeamBattleMode && ctx.isTeamBattleMode() && ctx.executeTeamSlot) {

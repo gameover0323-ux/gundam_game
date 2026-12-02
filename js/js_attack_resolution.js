@@ -9,6 +9,11 @@ export function createAttackResolution(ctx) {
     );
   }
 
+  function getAttackActor(context, playerKey) {
+    return (context?.ownerUnitKey && ctx.getTeam?.(playerKey)?.[context.ownerUnitKey])
+      || ctx.getPlayerState(playerKey);
+  }
+
   function isUnitDefeated(unit) {
     return !unit || Number(unit.hp || 0) <= 0 || unit.isDefeated === true;
   }
@@ -116,7 +121,7 @@ export function createAttackResolution(ctx) {
       return;
     }
 
-    const attacker = ctx.getPlayerState(context.ownerPlayer);
+    const attacker = getAttackActor(context, context.ownerPlayer);
     const defender = ctx.getCombatTargetState(context.enemyPlayer);
 
     ctx.setCurrentAttackContext(null);
@@ -162,6 +167,9 @@ export function createAttackResolution(ctx) {
     }
 
     ctx.renderAttackLogText("攻撃解決済み");
+    if (!ctx.getCurrentAttack().length) {
+      ctx.processReservedActionsForTrigger?.(ctx.getCurrentPlayer(), "turn_start");
+    }
   }
 
   function startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk) {
@@ -228,7 +236,7 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const attacker = getAttackActor(ctxAtk, attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
 
     if (ctxAtk && typeof ctxAtk.enemyEvadeBefore !== "number") {
@@ -391,7 +399,7 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const attacker = getAttackActor(ctxAtk, attackerPlayer);
     const defender = ctx.getCombatTargetState(defenderPlayer);
     const currentAttack = ctx.getCurrentAttack();
     const attack = currentAttack[index];
@@ -513,7 +521,7 @@ export function createAttackResolution(ctx) {
     const ctxAtk = ctx.getCurrentAttackContext();
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
-    const attacker = ctx.getPlayerState(attackerPlayer);
+    const attacker = getAttackActor(ctxAtk, attackerPlayer);
     const defenderTeam = ctx.getTeam(defenderPlayer);
 
     if (!defenderTeam || defenderTeam.mode !== "split") {

@@ -807,6 +807,12 @@ export function executeUnitTurnEnd(state, context = {}) {
   return { ...result, redraw: !!result.redraw || changed };
 }
 
+export function executeUnitTurnStart(state, context = {}) {
+  if (!state) return { redraw: false, message: null };
+  const rules = unitRulesMap[state.unitId];
+  return rules?.onTurnStart?.(state, context) || { redraw: false, message: null };
+}
+
 export function executeTeamTurnStartRules(team, context = {}) {
   if (!team) return { redraw: false, message: null };
 

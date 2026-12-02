@@ -1,3 +1,4 @@
+import { takeReadyReservedAction } from "./js_reserved_actions.js";
 import { createAttack } from "./js_battle_system.js";
 
 import {
@@ -40,35 +41,32 @@ export function createActionLayer(ctx) {
     });
   }
 
+  let dispatchingReserved = false;
   function processReservedActionsForTrigger(ownerPlayer, trigger) {
-    const actor = ctx.getPlayerState(ownerPlayer);
-    if (!actor) return false;
-
-    const list = ensureReservedActions(actor);
-    if (list.length === 0) return false;
-
-    list.forEach((action) => {
-      if (action.trigger === trigger) {
-        action.delay -= 1;
+    if (dispatchingReserved || ctx.getPendingChoice?.() || ctx.getCurrentAttack?.().length) return false;
+    const team = ctx.getTeam?.(ownerPlayer);
+    const actors = team
+      ? [team.unit1, team.unit2].filter(Boolean)
+      : [ctx.getPlayerState(ownerPlayer)].filter(Boolean);
+    const enemyPlayer = ctx.getOpponentPlayer(ownerPlayer);
+    const enemyTeam = ctx.getTeam?.(enemyPlayer);
+    const enemies = enemyTeam ? [enemyTeam.unit1, enemyTeam.unit2].filter(Boolean) : [ctx.getPlayerState(enemyPlayer)];
+    let started = false;
+    dispatchingReserved = true;
+    try {
+      for (const actor of actors) {
+        while (Number(actor.hp || 0) > 0 &&
+               enemies.some(unit => unit && Number(unit.hp || 0) > 0) &&
+               !ctx.getPendingChoice?.() && !ctx.getCurrentAttack?.().length) {
+          const action = takeReadyReservedAction(actor, trigger);
+          if (!action) break;
+          started = startReservedAction({ ...action, ownerPlayer, enemyPlayer }, actor) || started;
+        }
       }
-    });
-
-    const readyActions = list.filter(action =>
-      action.trigger === trigger && action.delay <= 0
-    );
-
-    if (readyActions.length === 0) return false;
-
-    readyActions.forEach(action => {
-      const index = list.indexOf(action);
-      if (index >= 0) {
-        list.splice(index, 1);
-      }
-
-      startReservedAction(action);
-    });
-
-    return true;
+    } finally {
+      dispatchingReserved = false;
+    }
+    return started;
   }
 
   function getActorUnitKey(ownerPlayer, actor) {
@@ -153,7 +151,7 @@ function consumeSpecialActionCost(ownerPlayer, actor, cost = 1) {
   return true;
 }
   
-  function startReservedAction(action) {
+  function startReservedAction(action, actor = null) {
     if (!action) return false;
 
     const ownerPlayer = action.ownerPlayer || ctx.getCurrentPlayer();
@@ -165,14 +163,18 @@ function consumeSpecialActionCost(ownerPlayer, actor, cost = 1) {
         action.label
       );
 
+      const ownerUnitKey = getActorUnitKey(ownerPlayer, actor);
       ctx.setCurrentAttack(action.attacks);
+      ctx.setCurrentAttackContexts?.([]);
       ctx.setCurrentAttackContext({
         ownerPlayer,
         enemyPlayer,
+        ownerUnitKey,
+        reservedAttack: !!action.legacyReservedAttack,
         slotKey: null,
         slotNumber: null,
         slotLabel: action.label,
-        slotDesc: action.label,
+        slotDesc: action.desc || action.label,
         reservedActionId: action.id,
         reservedActionLabel: action.label,
         totalCount: action.attacks.length,
