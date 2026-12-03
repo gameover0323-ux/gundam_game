@@ -11,6 +11,12 @@ function getUnitKeyInTeam(team, state) {
   return null;
 }
 
+// 個別機体の常時行動数を統合型の最低行動数に反映する。既存の共有基準値は維持する。
+function getEffectiveUnifiedBaseActionCount(team) {
+  return Math.max(clampNumber(team.unifiedBaseActionCount), ...[team.unit1, team.unit2].map(unit =>
+    unit && unit.hp > 0 && !unit.isDefeated ? clampNumber(unit.unifiedBaseActionFloor) : 0));
+}
+
 function ensureUnifiedActionState(team) {
   if (!team) return;
 
@@ -19,7 +25,7 @@ function ensureUnifiedActionState(team) {
   }
 
   if (typeof team.unifiedActionCount !== "number") {
-    team.unifiedActionCount = team.unifiedBaseActionCount;
+    team.unifiedActionCount = getEffectiveUnifiedBaseActionCount(team);
   }
 
   if (typeof team.actionModeLock !== "string") {
@@ -290,8 +296,27 @@ export function create2v2Adapter(ctx) {
   function resetUnifiedActionCount(team) {
     if (!team) return;
     ensureUnifiedActionState(team);
-    team.unifiedActionCount = team.unifiedBaseActionCount;
+    team.unifiedActionCount = getEffectiveUnifiedBaseActionCount(team);
     team.actionModeLock = "";
+  }
+
+  // 基準数変更。既に使った行動権は復元しない。
+  function setUnitBaseActionFloor(ownerPlayer, actor, count, adjustCurrent = true) {
+    if (!actor) return false;
+    const next = Math.max(1, clampNumber(count));
+    const team = getOwnerTeam(ownerPlayer);
+    const old = Math.max(1, clampNumber(actor.baseActionCount));
+    if (team) ensureUnifiedActionState(team);
+    const oldShared = team ? getEffectiveUnifiedBaseActionCount(team) : 1;
+    actor.baseActionCount = next;
+    actor.unifiedBaseActionFloor = next;
+    if (adjustCurrent) {
+      if (!team || team.mode !== "unified") actor.actionCount = Math.max(0, clampNumber(actor.actionCount) + next - old);
+      if (team && (team.mode === "unified" || !team.actionModeLock)) {
+        team.unifiedActionCount = Math.max(0, clampNumber(team.unifiedActionCount) + getEffectiveUnifiedBaseActionCount(team) - oldShared);
+      }
+    }
+    return true;
   }
 
   function getActionCount(ownerPlayer, actor) {
@@ -410,6 +435,7 @@ function setPartnerStateEffect(ownerPlayer, actor, key, value) {
 return {
     ensureUnifiedActionState,
     resetUnifiedActionCount,
+    setUnitBaseActionFloor,
     getActionCount,
     canConsumeAction,
     consumeAction,
