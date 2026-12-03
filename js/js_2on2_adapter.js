@@ -138,6 +138,28 @@ export function create2v2Adapter(ctx) {
     return getUnifiedMaxHpRaw(team);
   }
 
+  // 単機強制撃墜。共有HPは既存の統合解除で配分してから処理する。
+  function defeatUnit(ownerPlayer, actor) {
+    if (!actor) return false;
+    const team = getOwnerTeam(ownerPlayer);
+    if (team && !getUnitKeyInTeam(team, actor)) return false;
+    if (team?.mode === "unified") {
+      if (typeof ctx.exitUnified !== "function" || !ctx.exitUnified(team)) return false;
+    }
+    actor.hp = 0;
+    actor.isDefeated = true;
+    actor.actionCount = 0;
+    actor.evade = 0;
+    if (team) {
+      const survivor = ["unit1", "unit2"].find(key => team[key] && team[key] !== actor && team[key].hp > 0 && !team[key].isDefeated);
+      if (survivor) {
+        team.activeUnitKey = survivor;
+        team.focusUnitKey = survivor;
+      }
+    }
+    return true;
+  }
+
   function heal(ownerPlayer, actor, amount) {
     const healAmount = clampNumber(amount);
     if (healAmount <= 0 || !actor) return 0;
@@ -399,6 +421,7 @@ return {
     heal,
     consumeHp,
     damageHp,
+    defeatUnit,
     addTeamEvade,
     consumeEvade,
     zeroEvade,
