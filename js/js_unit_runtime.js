@@ -1,4 +1,5 @@
 import { unitRulesMap } from "./js_unit_rules_index.js";
+import { isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
 
 export const EVADE_OVER_CAP_LIMIT = 25;
 export const EVADE_TEMP_OVER_CAP_BONUS = 10;
@@ -737,6 +738,7 @@ export function applyUnitDerivedState(state, context = {}) {
   }
 
   applyDerivedStateResult(state, derived);
+  if (isCalibarnStormStopped(state)) state.statusList.push(`データストーム：行動停止 残${state.calibarnStormTurns}ターン`);
   const light = getStateEffect(state, "unicorn_light_damage_half");
   if (light && light.turns > 0) {
     state.statusList.push(`光：攻撃ダメージ半減 残${light.turns}ターン`);
@@ -744,6 +746,7 @@ export function applyUnitDerivedState(state, context = {}) {
 }
 
 export function executeUnitSpecial(state, specialKey, context = {}) {
+  if (isCalibarnStormStopped(state)) return { handled: true, redraw: false, message: "データストーム：行動停止中" };
   const rules = unitRulesMap[state.unitId];
 
   if (rules && rules.executeSpecial) {
@@ -757,6 +760,7 @@ export function executeUnitSpecial(state, specialKey, context = {}) {
 }
 
 export function executeUnitCanUseSpecial(state, specialKey, context = {}) {
+  if (isCalibarnStormStopped(state)) return { allowed: false, message: "データストーム：行動停止中" };
   const rules = unitRulesMap[state.unitId];
 
   if (rules && rules.canUseSpecial) {
@@ -841,6 +845,7 @@ export function executeTeamTurnStartRules(team, context = {}) {
 }
 
 export function executeUnitBeforeSlot(state, rolledSlotNumber, context = {}) {
+  if (isCalibarnStormStopped(state)) return { cancelSlot: true, redraw: false, message: "データストーム：行動停止中" };
   const rules = unitRulesMap[state.unitId];
 
   if (rules && rules.onBeforeSlot) {
