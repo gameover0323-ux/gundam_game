@@ -2209,6 +2209,7 @@ processReservedActionsForTrigger,
   renderAttackLogText,
   showPopup,
   finishBattle,
+  checkBattleEnd,
 
   handleChoiceRequest,
 
@@ -2282,6 +2283,7 @@ setCurrentAttackContexts,
   getPredictableSlotKeys,
 
   executeUnitTurnEnd,
+  checkBattleEnd,
   executeTeamTurnStartRules: (playerKey) => {
     const team = getTeam(playerKey);
     return executeTeamTurnStartRules(team, {
