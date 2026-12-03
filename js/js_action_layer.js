@@ -1232,6 +1232,7 @@ if (result.consumeAction) {
     ctx.setCurrentAttack(appendAttacks);
     ctx.setCurrentAttackContext({
       ownerPlayer,
+      ownerUnitKey: choiceContext.ownerUnitKey || choice.ownerUnitKey || null,
       enemyPlayer,
       slotKey: null,
       slotNumber: null,
@@ -1256,6 +1257,7 @@ if (result.consumeAction) {
     }
 
     ctx.renderAttackLogText(result.message || "選択完了");
+    if (actor.calibarnPilotDefeated) ctx.checkBattleEnd?.();
   }
 
   function executeNextQueuedSlot() {
