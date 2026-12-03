@@ -30,6 +30,18 @@ function gainEvade(state, amount, context) {
   return amount;
 }
 
+function setCalibarnBaseActions(state, count, context, adjustCurrent = true) {
+  const adapter = adapterOf(context);
+  if (adapter?.setUnitBaseActionFloor && context.ownerPlayer) {
+    adapter.setUnitBaseActionFloor(context.ownerPlayer, state, count, adjustCurrent);
+    return;
+  }
+  const old = Number(state.baseActionCount || 1);
+  state.baseActionCount = count;
+  state.unifiedBaseActionFloor = count;
+  if (adjustCurrent) state.actionCount = Math.max(0, Number(state.actionCount || 0) + count - old);
+}
+
 function raiseScore(state, context) {
   const score = getCalibarnScore(state);
   if (score >= 9) return false;
@@ -40,8 +52,7 @@ function raiseScore(state, context) {
   // 統合型の加算は既存adapter.healを経由する。
   healMachine(state, Math.max(0, state.maxHp - beforeMax), context);
   if (next === "score_x") state.calibarnXOwnTurn = 1;
-  // 単機基本行動数。統合型の共有基本行動数は別途接続が必要。
-  state.baseActionCount = next === "score_7" || next === "score_8" ? 2 : 1;
+  setCalibarnBaseActions(state, next === "score_7" || next === "score_8" ? 2 : 1, context);
   return true;
 }
 
