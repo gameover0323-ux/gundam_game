@@ -58,16 +58,18 @@ export function createOnline2v2ActionSync(ctx) {
     }
   }
 
-  // Preserve the sender's completed result for Unicorn matches: resonance,
-  // awakening and damage reduction can roll random numbers during these actions.
+  // Preserve completed results for Unicorn and Calibarn matches.
+  // Calibarn also changes both teams' state at turn end; retain that result.
   // JSON string preserves empty maps/arrays through Firebase's object encoding.
   function buildUnicornResult(type) {
-    if (!["slot2v2", "special2v2", "qte2v2"].includes(type)) return null;
+    if (!["slot2v2", "special2v2", "qte2v2", "endTurn2v2"].includes(type)) return null;
     const teamA = ctx.getTeam("A");
     const teamB = ctx.getTeam("B");
     if (!teamA || !teamB) return null;
-    if (![teamA.unit1, teamA.unit2, teamB.unit1, teamB.unit2].some(unit =>
-      unit?.unitId === "unicorn_gundam" || unit?.unitId === "cpu_unicorn_gundam")) return null;
+    const units = [teamA.unit1, teamA.unit2, teamB.unit1, teamB.unit2];
+    const calibarnMatch = units.some(unit => ["calibarn", "cpu_calibarn"].includes(unit?.unitId));
+    const unicornMatch = units.some(unit => ["unicorn_gundam", "cpu_unicorn_gundam"].includes(unit?.unitId));
+    if (!calibarnMatch && (!unicornMatch || type === "endTurn2v2")) return null;
     return JSON.stringify({
       teamA, teamB,
       currentTurn: ctx.getCurrentTurn(),
@@ -232,9 +234,9 @@ export function createOnline2v2ActionSync(ctx) {
     ctx.setApplyingRemote(true);
 
     try {
-      if (["slot2v2", "special2v2", "qte2v2"].includes(action.type) && typeof action.payload?.resultSnapshotJson === "string") {
+      if (["slot2v2", "special2v2", "qte2v2", "endTurn2v2"].includes(action.type) && typeof action.payload?.resultSnapshotJson === "string") {
         if (applyUnicornResult(action.payload.resultSnapshotJson)) {
-          if (action.type === "qte2v2") ctx.checkBattleEnd();
+          if (["qte2v2", "endTurn2v2"].includes(action.type)) ctx.checkBattleEnd();
           return;
         }
       }
