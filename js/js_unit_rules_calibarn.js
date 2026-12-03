@@ -1,5 +1,5 @@
 // ステップ2: キャリバーン自身の処理。まだ index に登録しないこと。
-// 全機体停止、Xの特殊行動、共有行動権、オンライン同期、CPUは後段で接続。
+// 全機体停止、オンライン同期、CPUは後段で接続。
 import { setForm, addEvade } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
 import {
@@ -17,6 +17,15 @@ function adapterOf(context) { return context.twoVtwoAdapter || null; }
 function isUnified(context) { return !!adapterOf(context)?.isUnifiedOwner?.(context.ownerPlayer); }
 function getEvade(state, context) {
   return adapterOf(context)?.getEvade?.(context.ownerPlayer, state) ?? Number(state.evade || 0);
+}
+function getActions(state, context) {
+  return adapterOf(context)?.getActionCount?.(context.ownerPlayer, state) ?? Number(state.actionCount || 0);
+}
+function spendEvade(state, amount, context) {
+  if (adapterOf(context)?.consumeEvade && context.ownerPlayer) return adapterOf(context).consumeEvade(context.ownerPlayer, state, amount);
+  if (Number(state.evade || 0) < amount) return false;
+  state.evade -= amount;
+  return true;
 }
 function healMachine(state, amount, context) {
   if (adapterOf(context)?.heal && context.ownerPlayer) return adapterOf(context).heal(context.ownerPlayer, state, amount);
@@ -103,6 +112,10 @@ export function getCalibarnDerivedState(state) {
     status.push(canCalibarnRaiseScore(state) ? "パーメットスコア：任意上昇可能" : state.calibarnOwnTurn % 5 === 0 && state.calibarnScoreRightUsed ? "任意上昇：今ターン使用済み" : `任意上昇：${5 - state.calibarnOwnTurn % 5}ターン後（5の倍数の自分ターン）`);
     if (score >= 5) status.push(`叶えたい願い：${state.calibarnWishUsed ? "使用済み" : "未使用"}`);
   }
+  if (score === 9) {
+    status.push(`スコアX：${state.calibarnXOwnTurn}ターン目`);
+    status.push(`虹色の光：残${Number(state.calibarnRainbowTurns || 0)}ターン`);
+  }
   return { status };
 }
 
@@ -112,7 +125,12 @@ export function canUseCalibarnSpecial(state, specialKey, context = {}) {
   const effect = state.specials?.[specialKey]?.effectType;
   if (effect === "calibarn_score_up") return allowed(canCalibarnRaiseScore(state), "5ターン毎の使用権がない");
   if (effect === "calibarn_mental_confusion") return allowed(getCalibarnScore(state) >= 3 && getCalibarnScore(state) < 9 && !!getOwnAttack(state, context), "スコア3以上の自機攻撃時のみ");
-  // Xの全特殊行動は次段で実装する。誤って実行できないようにする。
+  if (getCalibarnScore(state) === 9) {
+    if (effect === "calibarn_x_ericht") return allowed(getActions(state, context) >= 1 && state.calibarnPilotHp >= 1, "行動権またはパイロットHP不足");
+    if (effect === "calibarn_x_gundbit_link") return allowed(getEvade(state, context) >= 1, "回避不足");
+    if (effect === "calibarn_x_rainbow") return allowed(getEvade(state, context) >= 5, "回避5が必要");
+  }
+  // 戦場全体へ作用する特殊行動は共通処理接続まで禁止。
   return allowed(false, "未接続の特殊行動または自動効果");
 }
 
@@ -135,10 +153,49 @@ export function executeCalibarnSpecial(state, specialKey, context = {}) {
       maxValue: Math.min(100, state.calibarnPilotHp), currentValue: ""
     } });
   }
+  if (effect === "calibarn_x_ericht" || effect === "calibarn_x_gundbit_link") {
+    const ericht = effect === "calibarn_x_ericht";
+    const max = Math.floor(ericht ? Math.min(20, state.calibarnPilotHp) : getEvade(state, context));
+    return handled(null, { requestChoice: {
+      choiceType: "numberInput", source: effect, effectType: effect,
+      ownerPlayer: context.ownerPlayer, enemyPlayer: context.enemyPlayer, ownerUnitKey: context.ownerUnitKey || null,
+      title: ericht ? "エリクト：消費パイロットHP" : "GUND-ビット連携：消費回避数",
+      digits: Math.max(2, String(max).length), maxValue: max, currentValue: ""
+    } });
+  }
+  if (effect === "calibarn_x_rainbow") {
+    if (!spendEvade(state, 5, context)) return handled("虹色の光：回避不足", { redraw: false });
+    state.calibarnRainbowTurns = 3;
+    setCalibarnBaseActions(state, 2, context);
+    markCalibarnAction(state);
+    return handled("虹色の光：3ターン間2回行動");
+  }
   return { handled: false, redraw: false, message: null };
 }
 
 export function onCalibarnResolveChoice(state, pendingChoice, selectedValue, context = {}) {
+  if (["calibarn_x_ericht", "calibarn_x_gundbit_link"].includes(pendingChoice.source)) {
+    ensureCalibarnPilot(state);
+    if (selectedValue === "cancel" || selectedValue === "" || Number(selectedValue) === 0) return handled("キャンセル", { redraw: false });
+    const ericht = pendingChoice.source === "calibarn_x_ericht";
+    const count = Number(selectedValue);
+    const max = ericht ? Math.min(20, state.calibarnPilotHp) : getEvade(state, context);
+    if (!alive(state) || getCalibarnScore(state) !== 9 || !Number.isInteger(count) || count < 1 || count > max || (ericht && getActions(state, context) < 1)) return handled("消費数または使用条件が不正", { redraw: false });
+    markCalibarnAction(state);
+    if (ericht) {
+      // 行動の代わりに消費。0で自身撃墜、撃墜後は攻撃しない。
+      const adapter = adapterOf(context);
+      if (adapter?.consumeAction && context.ownerPlayer) {
+        if (!adapter.consumeAction(context.ownerPlayer, state, 1)) return handled("行動権不足", { redraw: false });
+      } else state.actionCount -= 1;
+      const paid = spendCalibarnPilot(state, count);
+      const message = pilotResult(state, paid, context, `エリクト：パイロットHP-${count}`);
+      if (paid.defeated) return handled(message);
+      return handled(message, { appendAttacks: createAttack(10, count, { type: "shoot", beam: true, source: "エリクト" }).map(attack => ({ ...attack, ownerPlayer: context.ownerPlayer, ownerUnitKey: context.ownerUnitKey || null })), appendAttackLabel: "エリクト" });
+    }
+    if (!spendEvade(state, count, context)) return handled("回避不足", { redraw: false });
+    return handled(`GUND-ビット連携：回避${count}消費`, { appendAttacks: createAttack(20, count, { type: "shoot", beam: true, source: "GUND-ビット連携" }).map(attack => ({ ...attack, ownerPlayer: context.ownerPlayer, ownerUnitKey: context.ownerUnitKey || null })), appendAttackLabel: "GUND-ビット連携" });
+  }
   if (pendingChoice.source !== "calibarn_mental_confusion") return { handled: false };
   ensureCalibarnPilot(state);
   if (selectedValue === "cancel" || selectedValue === "" || Number(selectedValue) === 0) return handled("キャンセル", { redraw: false });
@@ -209,6 +266,10 @@ export function modifyCalibarnEvadeAttempt(defender, attacker, attack, context =
 export function onCalibarnTurnEnd(state, context = {}) {
   ensureCalibarnPilot(state);
   if (!alive(state)) return noChange();
+  if (getCalibarnScore(state) === 9 && Number(state.calibarnRainbowTurns || 0) > 0) {
+    state.calibarnRainbowTurns -= 1;
+    if (state.calibarnRainbowTurns === 0) setCalibarnBaseActions(state, 1, context, false);
+  }
   const result = finishCalibarnPilotTurn(state);
   const message = result.recovered ? `1人じゃない：パイロットHP+${result.recovered}` : result.spent ? `${getCalibarnScore(state) === 9 ? "エリクト" : "命の代償"}：パイロットHP-${result.spent}` : null;
   return { redraw: true, message: pilotResult(state, result, context, message) };
