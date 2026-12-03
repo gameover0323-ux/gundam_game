@@ -56,3 +56,57 @@ export function applyCalibarnWitchHalfHp(ctx, ownerPlayer) {
   }
   return { applied: messages.length > 0, message: messages.length ? "水星の魔女：" + messages.join(" / ") : null };
 }
+
+// 行動停止は機体ごとの自分ターン数で管理。統合型でも同じ残数を保持する。
+// 発動した側の現在ターンから数え、すでに解決した行動は巻き戻さない。
+export function isCalibarnStormStopped(unit) {
+  return whole(unit?.calibarnStormTurns) > 0;
+}
+
+export function isCalibarnStormSideStopped(ctx, player) {
+  return getSide(ctx, player).units.some(unit => alive(unit) && isCalibarnStormStopped(unit));
+}
+
+export function suppressCalibarnStormActions(ctx, player) {
+  const { team, units } = getSide(ctx, player);
+  if (!units.some(unit => alive(unit) && isCalibarnStormStopped(unit))) return false;
+  for (const unit of units) {
+    if (isCalibarnStormStopped(unit)) unit.actionCount = 0;
+  }
+  if (team?.mode === "unified") {
+    team.unifiedActionCount = 0;
+    if (team.unified) team.unified.actionCount = 0;
+  }
+  return true;
+}
+
+export function deployCalibarnStorm(state, context, turns) {
+  const n = whole(turns);
+  if (!alive(state) || !isCalibarn(state) || state.formId !== "score_x" || ![1, 2, 3].includes(n) ||
+      isCalibarnStormStopped(state)) return false;
+  const owner = context.ownerPlayer;
+  const enemy = context.enemyPlayer;
+  if (!["A", "B"].includes(owner) || !["A", "B"].includes(enemy) || owner === enemy) return false;
+  const ctx = {
+    twoVtwoAdapter: context.twoVtwoAdapter,
+    getTeam: player => context.twoVtwoAdapter?.getOwnerTeam?.(player),
+    getPlayerState: player => player === owner ? state : context.enemyState
+  };
+  const own = getSide(ctx, owner);
+  const foe = getSide(ctx, enemy);
+  if (!own.units.includes(state) || !foe.units.some(alive)) return false;
+  for (const unit of [...own.units, ...foe.units]) {
+    if (alive(unit)) unit.calibarnStormTurns = Math.max(whole(unit.calibarnStormTurns), n);
+  }
+  // 相手側は次のターン開始時にも全行動権を消去する。
+  suppressCalibarnStormActions(ctx, owner);
+  suppressCalibarnStormActions(ctx, enemy);
+  return true;
+}
+
+export function tickCalibarnStormSide(ctx, player) {
+  const { units } = getSide(ctx, player);
+  for (const unit of units) {
+    if (isCalibarnStormStopped(unit)) unit.calibarnStormTurns = whole(unit.calibarnStormTurns) - 1;
+  }
+}
