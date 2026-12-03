@@ -1,4 +1,5 @@
 import { isCalibarnStormSideStopped, suppressCalibarnStormActions, tickCalibarnStormSide, applyCalibarnWitchHalfHp } from "./js_calibarn_data_storm.js";
+import { runCpuCalibarnTurnStart } from "./js_unit_rules_cpu_calibarn.js";
 
 export function createBattleFlow(ctx) {
   function ensureActionState(state) {
@@ -447,12 +448,19 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
           if (nextTeam.unit2) nextTeam.unit2.actionCount = 0;
         }
 
-        if (!suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer())) setupCpu2v2TurnStart();
+        if (!suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer())) {
+          const cpuNotice = !turnEndResult.requestChoice ? runCpuCalibarnTurnStart(ctx, ctx.getCurrentPlayer()) : null;
+          if (cpuNotice) turnEndResult.message = [turnEndResult.message, cpuNotice].filter(Boolean).join("\n");
+          if (!isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) setupCpu2v2TurnStart();
+        }
       }
     } else {
       const nextActor = ctx.getPlayerState(ctx.getCurrentPlayer());
       resetActionCount(nextActor);
-      suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer());
+      if (!suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer()) && !turnEndResult.requestChoice) {
+        const cpuNotice = runCpuCalibarnTurnStart(ctx, ctx.getCurrentPlayer());
+        if (cpuNotice) turnEndResult.message = [turnEndResult.message, cpuNotice].filter(Boolean).join("\n");
+      }
     }
 
     const attackLog = document.getElementById("attackLog");
