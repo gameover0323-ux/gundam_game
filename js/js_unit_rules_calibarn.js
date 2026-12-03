@@ -134,16 +134,30 @@ export function canUseCalibarnSpecial(state, specialKey, context = {}) {
   return allowed(false, "未接続の特殊行動または自動効果");
 }
 
+// CPUも同じスコア上昇条件・コスト・形態変更を利用する。
+export function tryCalibarnManualScoreUp(state, context = {}) {
+  ensureCalibarnPilot(state);
+  if (!alive(state) || !canCalibarnRaiseScore(state)) return handled("5ターン毎の使用権がない", { redraw: false });
+  if (!raiseScore(state, context)) return handled("スコア上昇失敗", { redraw: false });
+  state.calibarnScoreRightUsed = true;
+  markCalibarnAction(state);
+  return handled(`${state.name}：パーメットスコア上昇`);
+}
+
+export function activateCalibarnRainbow(state, context = {}) {
+  if (!alive(state) || getCalibarnScore(state) !== 9 || !spendEvade(state, 5, context)) return handled("虹色の光：使用条件を満たしていない", { redraw: false });
+  state.calibarnRainbowTurns = 3;
+  setCalibarnBaseActions(state, 2, context);
+  markCalibarnAction(state);
+  return handled("虹色の光：3ターン間2回行動");
+}
+
 export function executeCalibarnSpecial(state, specialKey, context = {}) {
   const availability = canUseCalibarnSpecial(state, specialKey, context);
   if (!availability.allowed) return handled(availability.message, { redraw: false });
   const effect = state.specials[specialKey].effectType;
   if (effect === "calibarn_score_up") {
-    if (!raiseScore(state, context)) return handled("スコア上昇失敗", { redraw: false });
-    // Xへの遷移後は権利判定不可になるので、成功を直接記録する。
-    state.calibarnScoreRightUsed = true;
-    markCalibarnAction(state);
-    return handled(`${state.name}：パーメットスコア上昇`);
+    return tryCalibarnManualScoreUp(state, context);
   }
   if (effect === "calibarn_mental_confusion") {
     return handled(null, { requestChoice: {
@@ -164,11 +178,7 @@ export function executeCalibarnSpecial(state, specialKey, context = {}) {
     } });
   }
   if (effect === "calibarn_x_rainbow") {
-    if (!spendEvade(state, 5, context)) return handled("虹色の光：回避不足", { redraw: false });
-    state.calibarnRainbowTurns = 3;
-    setCalibarnBaseActions(state, 2, context);
-    markCalibarnAction(state);
-    return handled("虹色の光：3ターン間2回行動");
+    return activateCalibarnRainbow(state, context);
   }
   return { handled: false, redraw: false, message: null };
 }
