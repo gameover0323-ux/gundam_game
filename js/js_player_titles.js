@@ -554,6 +554,42 @@ export const DEFEAT_TITLE_RULES = [
     ]
   }),
   ...makeDefeatTitleRules({
+    category: "playable",
+    targetId: "calibarn",
+    prefix: "calibarn",
+    entries: [
+      [1, "白き機体"],
+      [5, "覚悟"],
+      [10, "命の代償"],
+      [15, "1人じゃない"],
+      [20, "データストーム"],
+      [25, "箒"],
+      [30, "キャリバーン"],
+      [35, "叶えたい願い"],
+      [40, "虹色の光"],
+      [45, "パーメットスコアX"],
+      [50, "白き魔女"]
+    ]
+  }),
+  ...makeDefeatTitleRules({
+    category: "cpu",
+    targetId: "cpu_calibarn",
+    prefix: "cpu_calibarn",
+    entries: [
+      [1, "封印"],
+      [5, "禁忌"],
+      [10, "呪い"],
+      [15, "ガンド"],
+      [20, "乗り越えて"],
+      [25, "ただいま"],
+      [30, "おかえり"],
+      [35, "クワイエット・ゼロ"],
+      [40, "シュバルゼッテ"],
+      [45, "可能性"],
+      [50, "目一杯の祝福"]
+    ]
+  }),
+  ...makeDefeatTitleRules({
   category: "playable",
   targetId: "zudah",
   prefix: "zudah",
@@ -830,6 +866,8 @@ cpu_barbatos: "ガンダム・バルバトスのCPU",
 cpu_aerial: "ガンダム・エアリアルのCPU",
     jegan_d_type: "ジェガンD型",
     cpu_jegan_d_type: "ジェガンD型のCPU",
+    calibarn: "ガンダムキャリバーン",
+    cpu_calibarn: "ガンダムキャリバーンのCPU",
     zudah: "ヅダ",
 cpu_zudah: "ヅダのCPU",
     cpu_zaku_ii_soldier: "ザクⅡ(一般兵)",
@@ -896,6 +934,8 @@ export const TITLE_GROUPS = [
 ["cpu_aerial", "CPUガンダム・エアリアル撃破"],
     ["jegan_d_type", "ジェガンD型使用"],
     ["cpu_jegan_d_type", "CPUジェガンD型撃破"],
+    ["calibarn", "ガンダムキャリバーン使用"],
+    ["cpu_calibarn", "CPUガンダムキャリバーン撃破"],
     ["zudah", "ヅダ使用"],
 ["cpu_zudah", "CPUヅダ撃破"],
     ["cpu_zaku_ii_soldier", "ザクⅡ(一般兵)撃破"],
