@@ -2,6 +2,7 @@
 // 全機体停止、オンライン同期、CPUは後段で接続。
 import { setForm, addEvade } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
+import { deployCalibarnStorm, isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
 import {
   getCalibarnScore, ensureCalibarnPilot, canCalibarnRaiseScore,
   markCalibarnAction, recoverCalibarnPilot,
@@ -115,6 +116,10 @@ export function getCalibarnDerivedState(state) {
   if (score === 9) {
     status.push(`スコアX：${state.calibarnXOwnTurn}ターン目`);
     status.push(`虹色の光：残${Number(state.calibarnRainbowTurns || 0)}ターン`);
+    status.push(`極大データストーム：残${Math.max(0, 3 - Number(state.calibarnExtremeStormUsed || 0))}回`);
+    status.push(`ファラクト：${state.calibarnPharactUsed ? "使用済み" : state.calibarnXOwnTurn >= 3 ? "使用可能" : "スコアX 3ターン目解禁"}`);
+    status.push(`シュバルゼッテ：${state.calibarnSchwarzetteUsed ? "使用済み" : state.calibarnXOwnTurn >= 6 ? "使用可能" : "スコアX 6ターン目解禁"}`);
+    if (state.calibarnPharactUsed && state.calibarnSchwarzetteUsed) status.push("水星の魔女：毎ターン全機体HP半減");
   }
   return { status };
 }
@@ -122,6 +127,7 @@ export function getCalibarnDerivedState(state) {
 export function canUseCalibarnSpecial(state, specialKey, context = {}) {
   ensureCalibarnPilot(state);
   if (!alive(state)) return allowed(false, "撃墜済み");
+  if (isCalibarnStormStopped(state)) return allowed(false, "データストーム：行動停止中");
   const effect = state.specials?.[specialKey]?.effectType;
   if (effect === "calibarn_score_up") return allowed(canCalibarnRaiseScore(state), "5ターン毎の使用権がない");
   if (effect === "calibarn_mental_confusion") return allowed(getCalibarnScore(state) >= 3 && getCalibarnScore(state) < 9 && !!getOwnAttack(state, context), "スコア3以上の自機攻撃時のみ");
@@ -129,9 +135,10 @@ export function canUseCalibarnSpecial(state, specialKey, context = {}) {
     if (effect === "calibarn_x_ericht") return allowed(getActions(state, context) >= 1 && state.calibarnPilotHp >= 1, "行動権またはパイロットHP不足");
     if (effect === "calibarn_x_gundbit_link") return allowed(getEvade(state, context) >= 1, "回避不足");
     if (effect === "calibarn_x_rainbow") return allowed(getEvade(state, context) >= 5, "回避5が必要");
+    if (effect === "calibarn_x_storm") return allowed(Number(state.calibarnExtremeStormUsed || 0) < 3, "極大データストーム：使用済み");
+    if (effect === "calibarn_x_witch") return allowed(getActions(state, context) >= 1 && getCalibarnWitchChoices(state).length > 0, "未解禁・使用済み・行動権不足");
   }
-  // 戦場全体へ作用する特殊行動は共通処理接続まで禁止。
-  return allowed(false, "未接続の特殊行動または自動効果");
+  return allowed(false, "自動効果または使用条件を満たさない");
 }
 
 // CPUも同じスコア上昇条件・コスト・形態変更を利用する。
@@ -150,6 +157,32 @@ export function activateCalibarnRainbow(state, context = {}) {
   setCalibarnBaseActions(state, 2, context);
   markCalibarnAction(state);
   return handled("虹色の光：3ターン間2回行動");
+}
+
+export function getCalibarnWitchChoices(state) {
+  const choices = [];
+  if (state.formId !== "score_x") return choices;
+  if (state.calibarnXOwnTurn >= 3 && !state.calibarnPharactUsed) choices.push({ label: "7.ファラクトデータストーム展開", value: "slot7" });
+  if (state.calibarnXOwnTurn >= 6 && !state.calibarnSchwarzetteUsed) choices.push({ label: "8.シュバルゼッテデータストーム展開", value: "slot8" });
+  return choices;
+}
+
+export function activateCalibarnExtremeStorm(state, context = {}) {
+  ensureCalibarnPilot(state);
+  if (Number(state.calibarnExtremeStormUsed || 0) >= 3 || !deployCalibarnStorm(state, context, 1)) return handled("極大データストーム：使用不可", { redraw: false });
+  state.calibarnExtremeStormUsed = Number(state.calibarnExtremeStormUsed || 0) + 1;
+  return handled(`極大データストーム：全機体1ターン行動停止（残り${3 - state.calibarnExtremeStormUsed}回）`);
+}
+
+export function activateCalibarnWitchStorm(state, slotKey, context = {}) {
+  ensureCalibarnPilot(state);
+  if (!alive(state) || isCalibarnStormStopped(state) || getActions(state, context) < 1 || !getCalibarnWitchChoices(state).some(choice => choice.value === slotKey)) return handled("水星の魔女：使用不可", { redraw: false });
+  // スロット行動1回の代わりに展開。展開成功時に残り行動権もすべて無効になる。
+  const pharact = slotKey === "slot7";
+  if (!deployCalibarnStorm(state, context, pharact ? 2 : 3)) return handled("データストーム：展開不可", { redraw: false });
+  state[pharact ? "calibarnPharactUsed" : "calibarnSchwarzetteUsed"] = true;
+  const both = state.calibarnPharactUsed && state.calibarnSchwarzetteUsed;
+  return handled(`${pharact ? "ファラクト" : "シュバルゼッテ"}データストーム展開：全機体${pharact ? 2 : 3}ターン行動停止${both ? " / 水星の魔女：HP半減開始" : ""}`);
 }
 
 export function executeCalibarnSpecial(state, specialKey, context = {}) {
@@ -180,10 +213,21 @@ export function executeCalibarnSpecial(state, specialKey, context = {}) {
   if (effect === "calibarn_x_rainbow") {
     return activateCalibarnRainbow(state, context);
   }
+  if (effect === "calibarn_x_storm") return activateCalibarnExtremeStorm(state, context);
+  if (effect === "calibarn_x_witch") return handled(null, { requestChoice: {
+    choiceType: "select", source: "calibarn_x_witch",
+    ownerPlayer: context.ownerPlayer, enemyPlayer: context.enemyPlayer, ownerUnitKey: context.ownerUnitKey || null,
+    title: "水星の魔女：展開するデータストーム", choices: [...getCalibarnWitchChoices(state), { label: "キャンセル", value: "cancel" }]
+  } });
   return { handled: false, redraw: false, message: null };
 }
 
 export function onCalibarnResolveChoice(state, pendingChoice, selectedValue, context = {}) {
+  if (pendingChoice.source === "calibarn_x_witch") {
+    if (selectedValue === "cancel") return handled("キャンセル", { redraw: false });
+    return activateCalibarnWitchStorm(state, selectedValue, context);
+  }
+  if (isCalibarnStormStopped(state)) return handled("データストーム：行動停止中", { redraw: false });
   if (["calibarn_x_ericht", "calibarn_x_gundbit_link"].includes(pendingChoice.source)) {
     ensureCalibarnPilot(state);
     if (selectedValue === "cancel" || selectedValue === "" || Number(selectedValue) === 0) return handled("キャンセル", { redraw: false });
@@ -245,7 +289,7 @@ export function onCalibarnAfterSlotResolved(state, slotNumber, payload = {}) {
     const count = Math.max(0, Math.floor(getEvade(state, context)));
     return { redraw: false, appendAttacks: createAttack(20, count, { type: "shoot", beam: true, source: "GUND-ビットフルバースト" }) };
   }
-  // slot7/8は全機体停止処理が接続されるまで実行禁止。
+  // slot7/8は水星の魔女の専用選択からのみ展開する。
   return noChange();
 }
 
