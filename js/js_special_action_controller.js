@@ -125,8 +125,8 @@ export function createSpecialActionController(ctx) {
         currentAttack: scopedAttack,
         twoVtwoAdapter: ctx.twoVtwoAdapter || null
       });
-    // Unicorn rules already query the shared evade via the adapter.
-    const availability = String(special.effectType || "").startsWith("unicorn_")
+    // Unicorn and Calibarn query the shared evade via the adapter themselves.
+    const availability = /^(unicorn_|calibarn_)/.test(String(special.effectType || ""))
       ? checkAvailability()
       : ctx.withUnifiedEvadeForCheck(playerKey, actor, checkAvailability);
 
