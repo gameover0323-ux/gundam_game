@@ -1,3 +1,4 @@
+import { isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
 import {
   setForm,
   doubleEvadeRedCap,
@@ -375,6 +376,10 @@ export function onAerialBeforeSlot(state, rolledSlotNumber, context = {}) {
     state.aerialOrbitalActiveThisTurn = false;
   }
 
+  return tickAerialScoreSix(state);
+}
+
+function tickAerialScoreSix(state) {
   if (state.formId === "score_six") {
     if (state.aerialScoreSixJustActivated) {
       state.aerialScoreSixJustActivated = false;
@@ -401,12 +406,18 @@ export function onAerialBeforeSlot(state, rolledSlotNumber, context = {}) {
 
 export function onAerialTurnEnd(state) {
   ensureAerialState(state);
+  let elapsed = { redraw: false, message: null };
+  if (isCalibarnStormStopped(state) && state.hp > 0 && !state.isDefeated) {
+    state.aerialOrbitalNextTurn = false;
+    state.aerialOrbitalActiveThisTurn = false;
+    if (!state.aerialScoreSixTurnTicked) elapsed = tickAerialScoreSix(state);
+  }
 
   state.aerialGundbitLinkCountThisTurn = 0;
   state.aerialCompositeShieldActive = false;
   state.aerialScoreSixTurnTicked = false;
 
-  return { redraw: false, message: null };
+  return elapsed;
 }
 
 export function onAerialAfterSlotResolved(state, slotNumber, payload = {}) {
