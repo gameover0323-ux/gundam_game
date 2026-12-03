@@ -15,6 +15,7 @@ import { barbatos } from "./js_units_barbatos.js";
 import { aerial } from "./js_units_aerial.js";
 import { jegan_d_type } from "./js_units_jegan_d_type.js";
 import { zudah } from "./js_units_zudah.js";
+import { calibarn } from "./js_units_calibarn.js";
 //ボス機体//
 import { devil_gundam } from "./js_units_devil_gundam.js";
 import { extreme_gundam } from "./js_units_extreme_gundam.js";
@@ -48,6 +49,7 @@ import { cpu_barbatos } from "./js_units_cpu_barbatos.js";
 import { cpu_aerial } from "./js_units_cpu_aerial.js";
 import { cpu_jegan_d_type } from "./js_units_cpu_jegan_d_type.js";
 import { cpu_zudah } from "./js_units_cpu_zudah.js";
+import { cpu_calibarn } from "./js_units_cpu_calibarn.js";
 
 //デバッグ権限//
 import { daisy_ogre_ciel } from "./js_units_daisy_ogre_ciel.js";
@@ -94,7 +96,8 @@ export const unitList = [
   barbatos,
   aerial,
   jegan_d_type,
-  zudah
+  zudah,
+  calibarn
 ];
 
 export const bossList = [
@@ -124,7 +127,8 @@ export const cpuList = [
   cpu_barbatos,
   cpu_aerial,
   cpu_jegan_d_type,
-  cpu_zudah
+  cpu_zudah,
+  cpu_calibarn
 ];
 
 export const cpuBeginnerList = [
