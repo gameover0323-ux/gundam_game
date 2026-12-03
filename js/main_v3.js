@@ -1595,7 +1595,8 @@ twoVtwoAdapter = create2v2Adapter({
   getTeam,
   getUnifiedEvade,
   consumeUnifiedEvade,
-  zeroUnifiedEvade
+  zeroUnifiedEvade,
+  exitUnified: (team) => twoVtwoHelpers.exitUnified(team)
 });
 
 twoVtwoTauntController = create2v2TauntController({
