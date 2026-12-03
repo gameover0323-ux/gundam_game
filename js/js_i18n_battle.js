@@ -1,3 +1,4 @@
+import { classicUnitVi, unitNameVi } from "./js_i18n_units_classic.js";
 // Phase 2: display-only localization. Game state, IDs, effects, and network data are never translated.
 const STORAGE_KEY = "gbs_display_language";
 let language = "ja";
@@ -830,6 +831,7 @@ function displayName(text) {
   return text;
 }
 function namesInLine(text) {
+  text = unitNameVi(text);
   for (const [ja, vi] of unitNames) text = text.split(ja).join(vi);
   return text;
 }
@@ -838,6 +840,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const classic = classicUnitVi(value);
+  if (classic !== null) return classic;
   let m;
   if ((m=s.match(/^(\d+)発目：\s*(\d+(?:\.\d+)?)ダメージ$/))) return "Đòn "+m[1]+": "+m[2]+" sát thương";
   if ((m=s.match(/^回避:\s*(.*)$/))) return "Né: "+m[1];
