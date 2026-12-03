@@ -1,3 +1,4 @@
+import { finalUnitVi, finalNameVi } from "./js_i18n_units_final.js";
 import { advancedUnitVi, advancedNameVi } from "./js_i18n_units_advanced.js";
 import { packUnitVi, packNameVi } from "./js_i18n_units_packs.js";
 import { classicUnitVi, unitNameVi } from "./js_i18n_units_classic.js";
@@ -833,6 +834,7 @@ function displayName(text) {
   return text;
 }
 function namesInLine(text) {
+  text = finalNameVi(text);
   text = advancedNameVi(text);
   text = packNameVi(text);
   text = unitNameVi(text);
@@ -844,6 +846,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const final = finalUnitVi(value, tr);
+  if (final !== null) return final;
   const advanced = advancedUnitVi(value, tr);
   if (advanced !== null) return advanced;
   const pack = packUnitVi(value);
