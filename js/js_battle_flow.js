@@ -1,3 +1,5 @@
+import { isCalibarnStormSideStopped, suppressCalibarnStormActions, tickCalibarnStormSide, applyCalibarnWitchHalfHp } from "./js_calibarn_data_storm.js";
+
 export function createBattleFlow(ctx) {
   function ensureActionState(state) {
     if (!state) return;
@@ -187,6 +189,11 @@ function setupCpu2v2TurnStart() {
     }
 
     const attacker = ctx.getPlayerState(ctx.getCurrentPlayer());
+    if (isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) {
+      suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer());
+      ctx.showPopup("データストーム：このターンは行動停止");
+      return;
+    }
 
     const reservedStarted =
       ctx.processReservedActionsForTrigger &&
@@ -396,6 +403,11 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
   });
 }
 
+    // 行動停止中も既存のターン終了処理を完了させてから残数を減らす。
+    const witchResult = applyCalibarnWitchHalfHp(ctx, actorPlayer);
+    if (witchResult.message) turnEndResult.message = [turnEndResult.message, witchResult.message].filter(Boolean).join("\n");
+    tickCalibarnStormSide(ctx, actorPlayer);
+
     actor.isConfusedTurn = false;
     actor.confuseHits = 0;
 
@@ -435,16 +447,18 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
           if (nextTeam.unit2) nextTeam.unit2.actionCount = 0;
         }
 
-        setupCpu2v2TurnStart();
+        if (!suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer())) setupCpu2v2TurnStart();
       }
     } else {
       const nextActor = ctx.getPlayerState(ctx.getCurrentPlayer());
       resetActionCount(nextActor);
+      suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer());
     }
 
     const attackLog = document.getElementById("attackLog");
     if (attackLog) {
-      attackLog.textContent = turnEndResult.message || "バトル開始待機中";
+      const stormMessage = isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer()) ? "データストーム：全行動権無効（ターン送り可能）" : null;
+      attackLog.textContent = [turnEndResult.message, stormMessage].filter(Boolean).join("\n") || "バトル開始待機中";
     }
 
     ctx.redrawBattleBoards();
@@ -454,7 +468,7 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
       return;
     }
 
-    if (ctx.isChallengeMode && ctx.isChallengeMode() && ctx.getCurrentPlayer() === "B") {
+    if (ctx.isChallengeMode && ctx.isChallengeMode() && ctx.getCurrentPlayer() === "B" && !isCalibarnStormSideStopped(ctx, "B")) {
       if (ctx.isTeamBattleMode && ctx.isTeamBattleMode() && ctx.executeTeamSlot) {
         ctx.executeTeamSlot();
         return;
