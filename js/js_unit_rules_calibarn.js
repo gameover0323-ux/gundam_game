@@ -1,5 +1,5 @@
 // ステップ2: キャリバーン自身の処理。まだ index に登録しないこと。
-// 全機体停止、統合中単機撃墜、Xの特殊行動、オンライン同期、CPUは後段で接続。
+// 全機体停止、Xの特殊行動、共有行動権、オンライン同期、CPUは後段で接続。
 import { setForm, addEvade } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
 import {
@@ -50,9 +50,11 @@ function pilotResult(state, result, context, message) {
   if (result.wish) messages.push("叶えたい願い：パイロットHP200まで回復");
   if (result.defeated) {
     messages.push("パイロットHP0：キャリバーン撃墜");
-    // 統合HPを勝手に消さない。後段で共通の強制単機撃墜処理を接続する。
+    // 統合解除によるHP配分後、自身だけを撃墜する。
     if (isUnified(context)) {
-      state.calibarnPilotDefeatPending = true;
+      if (!adapterOf(context)?.defeatUnit?.(context.ownerPlayer, state)) {
+        throw new Error("キャリバーン：統合中の単機撃墜に失敗");
+      }
     } else {
       state.hp = 0;
       state.isDefeated = true;
