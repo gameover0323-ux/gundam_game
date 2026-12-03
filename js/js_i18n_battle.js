@@ -1,3 +1,4 @@
+import { packUnitVi, packNameVi } from "./js_i18n_units_packs.js";
 import { classicUnitVi, unitNameVi } from "./js_i18n_units_classic.js";
 // Phase 2: display-only localization. Game state, IDs, effects, and network data are never translated.
 const STORAGE_KEY = "gbs_display_language";
@@ -831,6 +832,7 @@ function displayName(text) {
   return text;
 }
 function namesInLine(text) {
+  text = packNameVi(text);
   text = unitNameVi(text);
   for (const [ja, vi] of unitNames) text = text.split(ja).join(vi);
   return text;
@@ -840,6 +842,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const pack = packUnitVi(value);
+  if (pack !== null) return pack;
   const classic = classicUnitVi(value);
   if (classic !== null) return classic;
   let m;
@@ -881,6 +885,7 @@ export function tr(value) {
   if ((m=s.match(/^HP(\d+)回復$/))) return "Hồi "+m[1]+" HP";
   if ((m=s.match(/^(.+)\s+(\d+)ダメージ(?:×(\d+)回)?$/))) return m[1]+": "+m[2]+" sát thương"+(m[3]?" ×"+m[3]:"");
   if ((m=s.match(/^(\d+)ダメージ(?:×(\d+)回)?。?(射撃|格闘)(?:、ビーム属性)?$/))) return m[1]+" sát thương"+(m[2]?" ×"+m[2]:"")+". "+(m[3]==="射撃"?"Tầm xa":"Cận chiến")+(s.includes("ビーム属性")?", beam":"")+".";
+  if (value.includes("\n")) return value.split("\n").map(line => tr(line)).join("\n");
   return displayName(value);
 }
 export function translateTree(root) {
