@@ -1,3 +1,5 @@
+import { isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
+
 export function createSpecialActionController(ctx) {
   function getActorUnitKey(playerKey, actor) {
     const team = ctx.getTeam?.(playerKey) || ctx.twoVtwoAdapter?.getOwnerTeam?.(playerKey);
@@ -73,7 +75,7 @@ export function createSpecialActionController(ctx) {
 
     const args = normalizeCanExecuteArgs(special, thirdArg, fourthArg);
     const actor = args.stateOverride || ctx.getPlayerState(playerKey);
-    if (!actor) return false;
+    if (!actor || isCalibarnStormStopped(actor)) return false;
 
     const resolvedSpecialKey = args.specialKey || special.key || null;
     if (!resolvedSpecialKey) return false;
