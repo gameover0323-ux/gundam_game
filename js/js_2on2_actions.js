@@ -1,3 +1,4 @@
+import { isCalibarnStormSideStopped } from "./js_calibarn_data_storm.js";
 import { executeUnitExtraWeaponResult } from "./js_unit_runtime.js";
 import { getFrostBrothersDerivedState } from "./js_unit_rules_frost_brothers.js";
 
@@ -330,6 +331,7 @@ export function create2v2Actions(ctx) {
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
+    if (isCalibarnStormSideStopped(ctx, currentPlayer)) { ctx.showPopup("データストーム：行動停止中"); return; }
     const team = ctx.getTeam(currentPlayer);
     if (!team) return;
 
@@ -430,6 +432,7 @@ export function create2v2Actions(ctx) {
 
   function executeSingleTeamSlot(unitKey, options = {}) {
     if (!isTeamBattleMode()) return;
+    if (isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) { ctx.showPopup("データストーム：行動停止中"); return; }
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
@@ -470,6 +473,7 @@ export function create2v2Actions(ctx) {
   }
 
   function executeUnifiedSelectedSlot(ownerPlayer, slotKey, ownerUnitKey = null, options = {}) {
+    if (isCalibarnStormSideStopped(ctx, ownerPlayer)) { ctx.showPopup("データストーム：行動停止中"); return false; }
     const team = ctx.getTeam(ownerPlayer);
     if (!team) return false;
 
