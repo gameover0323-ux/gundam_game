@@ -422,6 +422,12 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
 
     ctx.setCurrentPlayer(enemyPlayer);
 
+    // パイロットHP0・水星の魔女など、攻撃QTE外での撃墜も判定する。
+    if (ctx.checkBattleEnd?.()) {
+      ctx.redrawBattleBoards();
+      return;
+    }
+
     if (ctx.getCurrentPlayer() === "A") {
       ctx.setCurrentTurn(ctx.getCurrentTurn() + 1);
     }
