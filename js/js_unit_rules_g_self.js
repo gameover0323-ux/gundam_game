@@ -1,3 +1,4 @@
+import { isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
 import { setForm, addEvade, reduceEvade, normalizeEvadeCapState } from "./js_unit_runtime.js";
 import { createAttack } from "./js_battle_system.js";
 
@@ -1009,8 +1010,15 @@ export function onGSelfActionResolved(attacker, defender, context = {}) {
   };
 }
 
-export function onGSelfTurnEnd(state) {
+export function onGSelfTurnEnd(state, context = {}) {
   ensureGSelfState(state);
+  // 停止中も維持費を支払う。支払済みなら既存フラグで重複を防止する。
+  let elapsed = { redraw: false, message: null };
+  if (isCalibarnStormStopped(state) && state.hp > 0 && !state.isDefeated &&
+      (state.formId === "perfect" || state.formId === "high_torque") &&
+      !state.gselfPerfectRestTurn) {
+    elapsed = onGSelfBeforeSlot(state, 0, context);
+  }
 
   state.gselfSpaceShieldActive = false;
   state.gselfAtmosphericShieldActive = false;
@@ -1022,8 +1030,8 @@ export function onGSelfTurnEnd(state) {
 state.gselfHighTorqueCostPaidThisTurn = false;
 
   return {
-    redraw: false,
-    message: null
+    redraw: !!elapsed.redraw,
+    message: elapsed.message || null
   };
 }
 
