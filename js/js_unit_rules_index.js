@@ -198,6 +198,18 @@ import {
   modifyZudahEvadeAttempt,
   onZudahResolveChoice
 } from "./js_unit_rules_zudah.js";
+import {
+  getCalibarnDerivedState,
+  canUseCalibarnSpecial,
+  executeCalibarnSpecial,
+  onCalibarnTurnEnd,
+  onCalibarnAfterSlotResolved,
+  onCalibarnActionResolved,
+  onCalibarnDamaged,
+  modifyCalibarnEvadeAttempt,
+  onCalibarnResolveChoice
+} from "./js_unit_rules_calibarn.js";
+
 
 //ボス機体//
 import { devilGundamRules } from "./js_unit_rules_devil_gundam.js";
@@ -419,6 +431,16 @@ import {
   modifyCpuZudahEvadeAttempt,
   onCpuZudahResolveChoice
 } from "./js_unit_rules_cpu_zudah.js";
+import {
+  getCpuCalibarnDerivedState,
+  onCpuCalibarnBeforeSlot,
+  onCpuCalibarnAfterSlotResolved,
+  onCpuCalibarnActionResolved,
+  onCpuCalibarnDamaged,
+  modifyCpuCalibarnEvadeAttempt,
+  onCpuCalibarnTurnEnd
+} from "./js_unit_rules_cpu_calibarn.js";
+
 
 import {
 
@@ -837,6 +859,17 @@ aerial: {
   onDispelBoostState: onAerialDispelBoostState
 },
   
+  calibarn: {
+    getDerivedState: getCalibarnDerivedState,
+    canUseSpecial: canUseCalibarnSpecial,
+    executeSpecial: executeCalibarnSpecial,
+    onTurnEnd: onCalibarnTurnEnd,
+    onAfterSlotResolved: onCalibarnAfterSlotResolved,
+    onActionResolved: onCalibarnActionResolved,
+    onDamaged: onCalibarnDamaged,
+    modifyEvadeAttempt: modifyCalibarnEvadeAttempt,
+    onResolveChoice: onCalibarnResolveChoice
+  },
   zudah: {
   getDerivedState: getZudahDerivedState,
   canUseSpecial: canUseZudahSpecial,
@@ -1017,6 +1050,15 @@ cpu_jegan_d_type: {
     onResolveChoice: onCpuJeganResolveChoice,
   onDispelBoostState: onJeganDispelBoostState
 },
+  cpu_calibarn: {
+    getDerivedState: getCpuCalibarnDerivedState,
+    onBeforeSlot: onCpuCalibarnBeforeSlot,
+    onAfterSlotResolved: onCpuCalibarnAfterSlotResolved,
+    onActionResolved: onCpuCalibarnActionResolved,
+    onDamaged: onCpuCalibarnDamaged,
+    modifyEvadeAttempt: modifyCpuCalibarnEvadeAttempt,
+    onTurnEnd: onCpuCalibarnTurnEnd
+  },
 cpu_zudah: {
   getDerivedState: getCpuZudahDerivedState,
   onBeforeSlot: onCpuZudahBeforeSlot,
