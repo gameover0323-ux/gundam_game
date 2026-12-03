@@ -1,3 +1,4 @@
+import { isCalibarnStormStopped } from "./js_calibarn_data_storm.js";
 import { addEvade } from "./js_unit_runtime.js";
 
 function clampNumber(value) {
@@ -320,6 +321,7 @@ export function create2v2Adapter(ctx) {
   }
 
   function getActionCount(ownerPlayer, actor) {
+    if (isCalibarnStormStopped(actor)) return 0;
     const team = getOwnerTeam(ownerPlayer);
 
     if (!team || team.mode !== "unified") {
@@ -331,6 +333,7 @@ export function create2v2Adapter(ctx) {
   }
 
   function addActionCount(ownerPlayer, actor, amount) {
+    if (isCalibarnStormStopped(actor)) return 0;
     const add = clampNumber(amount);
     if (add <= 0 || !actor) return 0;
 
@@ -353,6 +356,7 @@ export function create2v2Adapter(ctx) {
   }
 
   function canConsumeAction(ownerPlayer, actor, amount = 1) {
+    if (isCalibarnStormStopped(actor)) return false;
     const cost = clampNumber(amount);
     const team = getOwnerTeam(ownerPlayer);
 
@@ -368,6 +372,7 @@ export function create2v2Adapter(ctx) {
   }
 
   function consumeAction(ownerPlayer, actor, amount = 1) {
+    if (isCalibarnStormStopped(actor)) return false;
     const cost = clampNumber(amount);
     if (cost <= 0) return true;
 
