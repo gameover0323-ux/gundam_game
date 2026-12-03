@@ -200,8 +200,8 @@ export const calibarn = {
         {"name": "エリクト", "effectType": "calibarn_x_ericht", "timing": "self", "actionType": "instant", "desc": "パイロットHPの減少が毎ターン半減に変わり、スロット行動の代わりに残った数値を1=1回の10ダメージ攻撃に転用可能。一度に20回まで使用可能。ただし、0になると自身が撃墜される。"},
         {"name": "GUND-ビット連携", "effectType": "calibarn_x_gundbit_link", "timing": "self", "actionType": "instant", "desc": "所持回避数を消費して、1につき20ダメージの攻撃が可能。"},
         {"name": "虹色の光", "effectType": "calibarn_x_rainbow", "timing": "self", "actionType": "instant", "desc": "回避数を5消費して、3ターン間2回行動できる。"},
-        {"name": "極大データストーム", "effectType": "calibarn_x_storm", "timing": "self", "actionType": "instant", "desc": "3回まで、全機体の行動を1回スキップさせる。"},
-        {"name": "水星の魔女", "effectType": "calibarn_x_witch", "timing": "self", "actionType": "instant", "desc": "この形態から3ターン目に、スロット行動の代わりに\n7.ガンダムファラクトデータストーム展開 敵味方全機体2ターン行動停止\nが使用可能に、さらに3ターン後に\n8.ガンダムシュバルゼッテデータストーム展開 敵味方全機体3ターン間行動不能\nが使用可能に。\n7.8.両方使用した直後から、各機体の自分のターン終了時に現在HPが半減する。統合型は統合HPを1回だけ半減。発動元のキャリバーンが撃墜されると効果終了。"},
+        {"name": "極大データストーム", "effectType": "calibarn_x_storm", "timing": "self", "actionType": "instant", "desc": "戦闘中3回まで使用可能。自分と味方・敵を含む全機体を1ターン行動停止させる。複数行動権もすべて無効化し、スロット・任意特殊行動は実行されなかった扱いとなる。強化残りターン・維持消費などのターン経過処理は継続する。発動前に解決した行動は巻き戻さない。"},
+        {"name": "水星の魔女", "effectType": "calibarn_x_witch", "timing": "self", "actionType": "instant", "desc": "スコアXの自分3ターン目以降、スロット行動の代わりに\n7.ガンダムファラクトデータストーム展開 敵味方全機体2ターン行動停止\nを1回使用可能。スコアXの自分6ターン目以降、\n8.ガンダムシュバルゼッテデータストーム展開 敵味方全機体3ターン行動停止\nを1回使用可能。解禁後は未使用の間いつでも選択できる。\n7.8.両方使用した直後から、各機体の自分のターン終了時に現在HPが半減する。統合型は統合HPを1回だけ半減。発動元のキャリバーンが撃墜されると効果終了。"},
       ]
     },
 
