@@ -1,3 +1,4 @@
+import { tr, translateTree } from "./js_i18n_battle.js";
 export function createUiController(ctx) {
  function showScreen(screenId) {
   Object.entries(ctx.screens).forEach(([id, screen]) => {
@@ -36,6 +37,7 @@ export function createUiController(ctx) {
     attackLog.innerHTML += `
       <div>${message}</div>
     `;
+    translateTree(attackLog);
   }
 
   function renderPendingChoice() {
@@ -82,7 +84,7 @@ export function createUiController(ctx) {
       : null;
 
     if (actionLabelElement) {
-      actionLabelElement.textContent = isUnified ? "統行" : "行動";
+      actionLabelElement.textContent = tr(isUnified ? "統行" : "行動");
     }
 
     if (singleTeamActionButtons) {
@@ -105,7 +107,7 @@ export function createUiController(ctx) {
     }
 
     if (toggleTestModeBtn) {
-      toggleTestModeBtn.textContent = `テストモード: ${ctx.getIsTestMode() ? "ON" : "OFF"}`;
+      toggleTestModeBtn.textContent = tr(`テストモード: ${ctx.getIsTestMode() ? "ON" : "OFF"}`);
     }
   }
 
@@ -228,7 +230,7 @@ export function createUiController(ctx) {
         attackLog.textContent.trim() === ""
       )
     ) {
-      attackLog.textContent = `現在${currentPlayerLabel}操作待機中`;
+      attackLog.textContent = tr(`現在${currentPlayerLabel}操作待機中`);
     }
 
     updateBattleCenterUi();

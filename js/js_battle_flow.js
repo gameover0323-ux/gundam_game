@@ -1,3 +1,4 @@
+import { tr } from "./js_i18n_battle.js";
 import { isCalibarnStormSideStopped, suppressCalibarnStormActions, tickCalibarnStormSide, applyCalibarnWitchHalfHp } from "./js_calibarn_data_storm.js";
 import { runCpuCalibarnTurnStart } from "./js_unit_rules_cpu_calibarn.js";
 
@@ -472,7 +473,7 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
     const attackLog = document.getElementById("attackLog");
     if (attackLog) {
       const stormMessage = isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer()) ? "データストーム：全行動権無効（ターン送り可能）" : null;
-      attackLog.textContent = [turnEndResult.message, stormMessage].filter(Boolean).join("\n") || "バトル開始待機中";
+      attackLog.textContent = [turnEndResult.message, stormMessage].filter(Boolean).map(tr).join("\n") || "バトル開始待機中";
     }
 
     ctx.redrawBattleBoards();

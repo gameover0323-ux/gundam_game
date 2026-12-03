@@ -1,9 +1,11 @@
+import { tr, translateTree } from "./js_i18n_battle.js";
 export function showPopup(text) {
   const popup = document.getElementById("popup");
   popup.innerHTML = `
     <div>${text}</div>
     <button id="closePopupBtn">閉じる</button>
   `;
+  translateTree(popup);
   popup.style.display = "block";
   document.getElementById("closePopupBtn").addEventListener("click", () => {
     popup.style.display = "none";
@@ -27,6 +29,7 @@ export function renderSlots(slots, slotOrder, container, onSlotClick) {
       onSlotClick(slot);
     });
 
+    translateTree(div);
     container.appendChild(div);
   });
 }
@@ -36,6 +39,7 @@ export function renderSpecialsStateToArea(state, area, handlers) {
 
   if (!state || Number(state.hp || 0) <= 0 || state.isDefeated === true) {
     area.innerHTML = `<div style="color:#ff6666;font-weight:bold;">[撃墜] 特殊行動不可</div>`;
+    translateTree(area);
     return;
   }
 
@@ -83,6 +87,7 @@ export function renderSpecialsStateToArea(state, area, handlers) {
       });
     }
 
+    translateTree(div);
     area.appendChild(div);
   });
 }
@@ -210,11 +215,13 @@ export function renderPlayerState(state, container, label, handlers) {
     onSpecialExec: handlers.onSpecialExec,
     canExecuteSpecial: handlers.canExecuteSpecial
   });
+  translateTree(container);
 }
 
 export function renderPlayerState2v2(team, container, label, handlers) {
   if (!team) {
     container.innerHTML = `<h3>${label}</h3><div>チーム未設定</div>`;
+    translateTree(container);
     return;
   }
 
@@ -229,6 +236,7 @@ export function renderPlayerState2v2(team, container, label, handlers) {
       <div style="color:#ff6666;font-weight:bold;">2. ${getUnitDisplayName(team.unit2) || "空き"} [撃墜]</div>
       <div>HP:[撃墜]</div>
     `;
+    translateTree(container);
     return;
   }
 
@@ -445,6 +453,7 @@ export function renderPlayerState2v2(team, container, label, handlers) {
     onSpecialExec: handlers.onSpecialExec,
     canExecuteSpecial: handlers.canExecuteSpecial
   });
+  translateTree(container);
 }
 
 function buildAttackTags(attack) {
@@ -481,7 +490,7 @@ export function renderPendingChoiceUI({
   const titleDiv = document.createElement("div");
   titleDiv.style.fontWeight = "bold";
   titleDiv.style.marginBottom = "6px";
-  titleDiv.textContent = title;
+  titleDiv.textContent = tr(title);
   attackLog.appendChild(titleDiv);
 
   if (choiceType === "numberInput") {
@@ -518,7 +527,7 @@ export function renderPendingChoiceUI({
     }
 
     const okBtn = document.createElement("button");
-    okBtn.textContent = "決定";
+    okBtn.textContent = tr("決定");
 
     okBtn.addEventListener("click", () => {
       let result = Number(value || 0);
@@ -531,7 +540,7 @@ export function renderPendingChoiceUI({
     });
 
     const clearBtn = document.createElement("button");
-    clearBtn.textContent = "クリア";
+    clearBtn.textContent = tr("クリア");
 
     clearBtn.addEventListener("click", () => {
       renderPendingChoiceUI({
@@ -556,7 +565,7 @@ export function renderPendingChoiceUI({
   (choices || []).forEach((choice) => {
     const btn = document.createElement("button");
 
-    btn.textContent = choice.label;
+    btn.textContent = tr(choice.label);
 
     btn.addEventListener("click", () => {
       onChoose(choice.value);
@@ -587,20 +596,21 @@ export function renderAttackChoicesUI({
     notice.style.fontWeight = "bold";
     notice.style.marginBottom = "4px";
     notice.innerHTML = battleNotice;
+    translateTree(notice);
     attackLog.appendChild(notice);
   }
 
   if (currentActionHeader) {
     const header = document.createElement("div");
     header.style.fontWeight = "bold";
-    header.textContent = currentActionHeader;
+    header.textContent = tr(currentActionHeader);
     attackLog.appendChild(header);
   }
 
   if (currentActionLabel) {
     const label = document.createElement("div");
     label.style.marginBottom = "4px";
-    label.textContent = currentActionLabel;
+    label.textContent = tr(currentActionLabel);
     attackLog.appendChild(label);
   }
 
@@ -611,7 +621,7 @@ export function renderAttackChoicesUI({
       const source = document.createElement("div");
       source.style.marginTop = "6px";
       source.style.fontWeight = "bold";
-      source.textContent = attack.sourceLabel;
+      source.textContent = tr(attack.sourceLabel);
       attackLog.appendChild(source);
       lastSourceLabel = attack.sourceLabel;
     }
@@ -652,10 +662,11 @@ export function renderAttackChoicesUI({
       });
     }
 
+    translateTree(row);
     attackLog.appendChild(row);
   });
 
   if (currentAttack.length === 0 && !battleNotice && !currentActionHeader && !currentActionLabel) {
-    attackLog.textContent = "攻撃解決済み";
+    attackLog.textContent = tr("攻撃解決済み");
   }
 }

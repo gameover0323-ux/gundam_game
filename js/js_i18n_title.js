@@ -1,3 +1,4 @@
+import { setDisplayLanguage, tr } from "./js_i18n_battle.js";
 // GUNDAM BATTLE SLOT: title-screen localization, phase 1.
 // Source: main @ 1676cd5c9bdd42fa389ac72afe67292110f4c6f3, index.html.
 // Only static title text is translated. Do not translate battle state or logs here.
@@ -150,7 +151,7 @@ const pairs = [
   ],
   [
     "HPが別々に別れ、自分の選んだフォーカス機体のみが相手の行動の処理をします。援護防御を選択すると、パートナー機体の回避を1消費して、パートナー機体がそのダメージの半分のダメージを受けます。また、「挑発」を使用できます。",
-    "HP của hai đơn vị được tính riêng. Chỉ đơn vị được chọn làm mục tiêu chính xử lý hành động của đối thủ. Khi chọn Phòng thủ hỗ trợ, đồng đội tiêu hao một lượt né và nhận một nửa sát thương thay cho đơn vị chính. Bạn cũng có thể dùng Khiêu khích."
+    "HP của hai đơn vị được tính riêng. Chỉ đơn vị được chọn làm mục tiêu chính xử lý hành động của đối thủ. Khi chọn Đỡ đòn hộ, đồng đội tiêu hao một lượt né và nhận một nửa sát thương thay cho đơn vị chính. Bạn cũng có thể dùng Khiêu khích."
   ],
   [
     "統合型",
@@ -229,7 +230,13 @@ if (title && jaButton && viButton && notice) {
       if (dictionary.has(normalize(node.nodeValue))) originals.set(node, node.nodeValue);
     }
   }
+  const fixedBattleText = [["#select > h2","機体選択"],["#backFromSelectBtn","タイトルに戻る"],["#executeSlotBtn","スロット行動実行"],["#executeUnit1SlotBtn","1単独行動"],["#executeUnit2SlotBtn","2単独行動"],["#simulateSlotBtn","シミュレーション"],["#endTurnBtn","ターン終了"]];
   const apply = (language) => {
+    setDisplayLanguage(language);
+    for (const [selector, original] of fixedBattleText) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = tr(original);
+    }
     const vi = language === "vi";
     for (const [node, original] of originals) {
       if (!node.isConnected) continue;

@@ -1,3 +1,4 @@
+import { tr, translateTree } from "./js_i18n_battle.js";
 import { loadStorySave } from "../story/story_save.js";
 import {
   buildCreateGundamLiberalUnit,
@@ -460,12 +461,12 @@ if (unit.id === "create_gundam_liberal") {
     }
 
     box.style.display = "";
-    box.textContent = `${pending.name}\n${description}`;
+    box.textContent = `${tr(pending.name)}\n${tr(description)}`;
   }
 
   function makeUnitButton(unit) {
     const btn = document.createElement("button");
-    btn.textContent = unit.name;
+    btn.textContent = tr(unit.name);
     btn.addEventListener("click", () => {
       setPendingUnit(unit);
       updateSelectUi();
@@ -515,7 +516,7 @@ function appendRandomSelectButton() {
   if (randomUnits.length <= 0) return;
 
   const randomBtn = document.createElement("button");
-  randomBtn.textContent = "ランダム";
+  randomBtn.textContent = tr("ランダム");
   randomBtn.addEventListener("click", () => {
     const index = Math.floor(Math.random() * randomUnits.length);
     const unit = randomUnits[index];
@@ -541,7 +542,7 @@ function loadUnitButtons() {
 
     const title = document.createElement("div");
     title.className = "selectSectionTitle";
-    title.textContent = titleText;
+    title.textContent = tr(titleText);
 
     const buttonArea = document.createElement("div");
     buttonArea.className = "selectSectionButtons";
@@ -571,7 +572,7 @@ function loadUnitButtons() {
 
   if (isSelectableEnemy2v2() && ctx.getSelectingPlayer() === "B") {
     const decideBtn = document.createElement("button");
-    decideBtn.textContent = "この編成で開始";
+    decideBtn.textContent = tr("この編成で開始");
     decideBtn.addEventListener("click", () => {
       const teamB = ctx.getTeamB();
       const enemyList = teamB?.units || [];
@@ -591,7 +592,7 @@ function loadUnitButtons() {
 
     if (ctx.confirmSelectedUnitBtn) {
       ctx.confirmSelectedUnitBtn.disabled = !pending;
-      ctx.confirmSelectedUnitBtn.textContent = pending ? `${pending.name} に決定` : "決定";
+      ctx.confirmSelectedUnitBtn.textContent = tr(pending ? `${pending.name} に決定` : "決定");
     }
 
     if (ctx.selectGuide) {
@@ -614,6 +615,7 @@ function loadUnitButtons() {
       }
     }
 
+    if (ctx.selectGuide) translateTree(ctx.selectGuide);
     if (ctx.selectedUnitsPreview) {
       if (isTeamSelectMode()) {
         const teamA = ctx.getTeamA();
@@ -637,6 +639,7 @@ function loadUnitButtons() {
 
         const pendingText = pending ? `<br>選択中: ${pending.name}` : "";
         ctx.selectedUnitsPreview.innerHTML = `${aText}<br>${bText}${pendingText}`;
+        translateTree(ctx.selectedUnitsPreview);
         updateSelectDescription();
         return;
       }
@@ -657,6 +660,7 @@ function loadUnitButtons() {
       const pendingText = pending ? `<br>選択中: ${pending.name}` : "";
 
       ctx.selectedUnitsPreview.innerHTML = `${aText}<br>${bText}${pendingText}`;
+      translateTree(ctx.selectedUnitsPreview);
     }
 
     updateSelectDescription();

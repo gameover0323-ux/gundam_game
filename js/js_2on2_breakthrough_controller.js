@@ -1,3 +1,4 @@
+import { tr } from "./js_i18n_battle.js";
 import { create2v2BreakthroughEngine } from "./js_2on2_breakthrough_engine.js";
 
 export function create2v2BreakthroughController(ctx) {
@@ -91,14 +92,14 @@ function getOpponentPlayer(player) {
     const title = document.createElement("div");
     title.style.fontWeight = "bold";
     title.style.marginBottom = "6px";
-    title.textContent = "打破賭け：PLAYER A の結果待ち";
+    title.textContent = tr("打破賭け：PLAYER A の結果待ち");
     attackLog.appendChild(title);
 
     const summary = document.createElement("div");
     summary.innerHTML = `
-      PLAYER A: ${onlineBetA === null ? "未選択" : onlineBetA}<br>
-      PLAYER B: ${onlineBetB === null ? "未選択" : onlineBetB}<br>
-      PLAYER A端末でシミュレーション結果を確定します。
+      PLAYER A: ${onlineBetA === null ? tr("未選択") : onlineBetA}<br>
+      PLAYER B: ${onlineBetB === null ? tr("未選択") : onlineBetB}<br>
+      ${tr("PLAYER A端末でシミュレーション結果を確定します。")}
     `;
     attackLog.appendChild(summary);
   }
@@ -117,7 +118,7 @@ function getOpponentPlayer(player) {
       const title = document.createElement("div");
       title.style.fontWeight = "bold";
       title.style.marginBottom = "6px";
-      title.textContent = "打破賭け：0〜10を選択";
+      title.textContent = tr("打破賭け：0〜10を選択");
       attackLog.appendChild(title);
 
       [
@@ -128,12 +129,12 @@ function getOpponentPlayer(player) {
         row.style.marginBottom = "8px";
 
         const label = document.createElement("div");
-        label.textContent = `PLAYER ${player}: ${value === null ? "未選択" : value}`;
+        label.textContent = `PLAYER ${player}: ${value === null ? tr("未選択") : value}`;
         row.appendChild(label);
 
         for (let i = 0; i <= 10; i += 1) {
           const btn = document.createElement("button");
-          btn.textContent = i === 0 ? "0 放棄" : String(i);
+          btn.textContent = i === 0 ? tr("0 放棄") : String(i);
 
           if (!canSelectBet(player) || value !== null) {
             btn.disabled = true;
@@ -198,18 +199,18 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     const title = document.createElement("div");
     title.style.fontWeight = "bold";
     title.style.marginBottom = "6px";
-    title.textContent = "打破賭け 結果";
+    title.textContent = tr("打破賭け 結果");
     attackLog.appendChild(title);
 
     const summary = document.createElement("div");
     summary.style.marginBottom = "8px";
     summary.innerHTML = `
-      PLAYER A: ${result.scoreA}（素点:${result.rawA} / 回復減算:${result.reductionA} / ベット:${result.betA}）<br>
-      PLAYER B: ${result.scoreB}（素点:${result.rawB} / 回復減算:${result.reductionB} / ベット:${result.betB}）<br>
+      PLAYER A: ${result.scoreA}（${tr("素点")}:${result.rawA} / ${tr("回復減算")}:${result.reductionA} / ${tr("ベット")}:${result.betA}）<br>
+      PLAYER B: ${result.scoreB}（${tr("素点")}:${result.rawB} / ${tr("回復減算")}:${result.reductionB} / ${tr("ベット")}:${result.betB}）<br>
       ${
         result.winnerPlayer
-          ? `勝者: PLAYER ${result.winnerPlayer}<br>取得ボーナス行動権: +${result.bonusTurns}`
-          : "同点：賭け直し可能"
+          ? `${tr("勝者")}: PLAYER ${result.winnerPlayer}<br>${tr("取得ボーナス行動権")}: +${result.bonusTurns}`
+          : tr("同点：賭け直し可能")
       }
     `;
     attackLog.appendChild(summary);
@@ -222,14 +223,14 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
         div.style.marginTop = "4px";
 
         div.innerHTML = `
-          ${log.turnIndex}T / PLAYER ${log.player} / ${log.unitKey === "unit2" ? "2" : "1"}機目 ${log.unitName}<br>
-          ${log.slotNumber}.${log.slotName}<br>
-          加算ダメージ:${log.damage}
-          ${log.healReduction ? ` / 回復減算:${log.healReduction}` : ""}
-          ${log.evadeGain ? ` / 回避+${log.evadeGain}` : ""}
+          ${log.turnIndex}T / PLAYER ${log.player} / ${log.unitKey === "unit2" ? "2" : "1"}${tr("機目")} ${tr(log.unitName)}<br>
+          ${log.slotNumber}.${tr(log.slotName)}<br>
+          ${tr("加算ダメージ")}:${log.damage}
+          ${log.healReduction ? ` / ${tr("回復減算")}:${log.healReduction}` : ""}
+          ${log.evadeGain ? ` / ${tr("回避")}+${log.evadeGain}` : ""}
           ${
             Array.isArray(log.notes) && log.notes.length > 0
-              ? `<br>${log.notes.join("<br>")}`
+              ? `<br>${log.notes.map(tr).join("<br>")}`
               : ""
           }
         `;
@@ -240,7 +241,7 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
 
     if (!result.winnerPlayer) {
       const retryBtn = document.createElement("button");
-      retryBtn.textContent = "賭け直す";
+      retryBtn.textContent = tr("賭け直す");
       retryBtn.addEventListener("click", () => {
         engine.clampAllTeamEvade();
         resetOnlineBets();
