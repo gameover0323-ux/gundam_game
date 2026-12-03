@@ -1,3 +1,4 @@
+import { advancedUnitVi, advancedNameVi } from "./js_i18n_units_advanced.js";
 import { packUnitVi, packNameVi } from "./js_i18n_units_packs.js";
 import { classicUnitVi, unitNameVi } from "./js_i18n_units_classic.js";
 // Phase 2: display-only localization. Game state, IDs, effects, and network data are never translated.
@@ -832,6 +833,7 @@ function displayName(text) {
   return text;
 }
 function namesInLine(text) {
+  text = advancedNameVi(text);
   text = packNameVi(text);
   text = unitNameVi(text);
   for (const [ja, vi] of unitNames) text = text.split(ja).join(vi);
@@ -842,6 +844,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const advanced = advancedUnitVi(value, tr);
+  if (advanced !== null) return advanced;
   const pack = packUnitVi(value);
   if (pack !== null) return pack;
   const classic = classicUnitVi(value);
