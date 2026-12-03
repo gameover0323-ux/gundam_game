@@ -12,6 +12,12 @@
 <!-- タイトル画面 -->
 <div id="title" class="screen active">
   <h1>GUNDAM BATTLE SLOT</h1>
+  <div id="gbsLanguagePanel" style="margin:8px 0 12px;text-align:center;">
+    <div>言語 / Ngôn ngữ</div>
+    <button type="button" id="gbsLanguageJa" lang="ja" aria-pressed="true" disabled>日本語</button>
+    <button type="button" id="gbsLanguageVi" lang="vi" aria-pressed="false" disabled>Tiếng Việt</button>
+    <p id="gbsLanguageNotice" lang="vi" style="font-size:12px;margin:6px 0;" hidden>Bản thử nghiệm: hiện chỉ dịch màn hình tiêu đề và hướng dẫn. Các màn hình trận đấu vẫn bằng tiếng Nhật.</p>
+  </div>
 
 <div class="titleModeBlock">
   <div class="titleMenuGrid storyModeGrid">
@@ -266,5 +272,6 @@
 
   <script type="module" src="js/main_v3.js"></script>
   <script type="module" src="js/js_mochi_controller.js"></script>
+  <script type="module" src="js/js_i18n_title.js"></script>
 </body>
 </html>
