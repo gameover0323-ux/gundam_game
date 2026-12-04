@@ -29,6 +29,7 @@ export function createBattleOutcomeController(ctx) {
   }
 
   function finishBattle(winnerPlayer) {
+    if (ctx.deferOnlineBattleFinish?.(winnerPlayer)) return;
     if (ctx.handleBattleFinishOverride?.(winnerPlayer) === true) {
       return;
     }

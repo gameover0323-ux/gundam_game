@@ -1,3 +1,4 @@
+import { withBattleResult, readBattleResult } from "./js_online_battle_result_sync.js";
 
 export function createOnlineActionSync(ctx) {
   function publishOnlineCriticalBoostAction(ownerPlayer) {
@@ -6,12 +7,12 @@ export function createOnlineActionSync(ctx) {
     if (ownerPlayer !== ctx.getOnlineMyPlayer()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: ownerPlayer,
         type: "criticalBoost",
-        payload: {},
+        payload: withBattleResult(ctx),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -21,19 +22,19 @@ export function createOnlineActionSync(ctx) {
   function publishOnlineChoiceAction(choice, selectedValue) {
     if (!ctx.isOnlineEnabled()) return;
     if (ctx.isApplyingRemote()) return;
-    if (!choice) return;
+    if (!choice || choice.ownerPlayer !== ctx.getOnlineMyPlayer()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: choice.ownerPlayer,
         type: "choice",
-        payload: {
+        payload: withBattleResult(ctx, {
           source: choice.source || null,
           choiceType: choice.choiceType || null,
           selectedValue
-        },
+        }),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -46,12 +47,12 @@ export function createOnlineActionSync(ctx) {
     if (ownerPlayer !== ctx.getOnlineMyPlayer()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: ownerPlayer,
         type: "special",
-        payload: { specialKey },
+        payload: withBattleResult(ctx, { specialKey }),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -63,12 +64,12 @@ export function createOnlineActionSync(ctx) {
     if (ctx.isApplyingRemote()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: ctx.getOnlineMyPlayer(),
         type: "qte",
-        payload: { kind, index },
+        payload: withBattleResult(ctx, { kind, index }),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -81,12 +82,12 @@ export function createOnlineActionSync(ctx) {
     if (actorPlayer !== ctx.getOnlineMyPlayer()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: actorPlayer,
         type: "endTurn",
-        payload: {},
+        payload: withBattleResult(ctx),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -108,15 +109,15 @@ export function createOnlineActionSync(ctx) {
       : [];
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: ownerPlayer,
         type: "slot",
-        payload: {
+        payload: withBattleResult(ctx, {
           slotKey,
           attacks: syncedAttacks
-        },
+        }),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
@@ -128,19 +129,19 @@ export function createOnlineActionSync(ctx) {
     if (ctx.isApplyingRemote()) return;
 
     const actionId = ctx.nextOnlineActionSeq();
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: winnerPlayer,
         type: "battleEnd",
-        payload: { winner: winnerPlayer },
+        payload: withBattleResult(ctx, { winner: winnerPlayer }),
         createdAt: Date.now()
       },
       "meta/updatedAt": Date.now()
     });
   }
 
-  function applyOnlineAction(action) {
+  function applyOnlineAction(action, battleSnapshot = null) {
     if (!ctx.isOnlineEnabled() || !action) return;
     if (typeof action.actionId !== "number") return;
     if (action.actionId <= ctx.getLastAppliedActionId()) return;
@@ -153,6 +154,17 @@ export function createOnlineActionSync(ctx) {
     ctx.setApplyingRemote(true);
 
     try {
+      if (action.payload?.resultVersion === 1) {
+        ctx.applyOnlineBattleSnapshot(readBattleResult(action, "online1v1"), { authoritativeAction: true });
+        const winner = action.payload.resultWinner || (action.type === "battleEnd" ? action.payload.winner : null);
+        if (winner === "A" || winner === "B") ctx.finishBattle(winner);
+        else if (["slot", "special", "choice", "qte", "endTurn"].includes(action.type)) ctx.checkBattleEnd();
+        return;
+      }
+      if (action.type === "manualSnapshot") {
+        if (battleSnapshot) ctx.applyOnlineBattleSnapshot(battleSnapshot, { authoritativeAction: true });
+        return;
+      }
       if (action.type === "criticalBoost") {
         const actor = ctx.getPlayerState(action.actor);
         if (!actor) return;
@@ -236,6 +248,9 @@ export function createOnlineActionSync(ctx) {
       if (action.type === "endTurn") {
         ctx.endTurnRaw();
       }
+    } catch (error) {
+      console.error("オンライン1on1同期エラー", error);
+      ctx.showPopup?.("同期データを適用できません。手動同期を行ってください。");
     } finally {
       ctx.setApplyingRemote(false);
     }

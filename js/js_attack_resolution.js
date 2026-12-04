@@ -610,12 +610,13 @@ export function createAttackResolution(ctx) {
       }
     );
 
-    const finalDamage =
+    const reducedDamage =
       typeof modifiedDamage === "number"
         ? modifiedDamage
         : typeof modifiedDamage?.damage === "number"
           ? modifiedDamage.damage
           : baseDamage;
+    const finalDamage = attack.criticalHit === true ? reducedDamage * 2 : reducedDamage;
 
     supportUnit.hp -= Math.max(0, finalDamage);
     supportUnit.lastDamageTaken = Math.max(0, finalDamage);
@@ -632,6 +633,9 @@ export function createAttackResolution(ctx) {
       `${supportUnit.name}が援護防御：回避1消費、${Math.max(0, finalDamage)}ダメージ`
     );
 
+    if (attack.criticalHit === true && finalDamage > 0) {
+      ctx.appendBattleNotice("会心！ダメージ2倍");
+    }
     if (defeated) {
       ctx.appendBattleNotice(`${supportUnit.name}は撃墜された`);
     }

@@ -2,7 +2,6 @@ export function createOnlineRoomController(ctx) {
   let roomIdMatchActiveRoomId = null;
   let roomIdMatchUnsubscribe = null;
   let roomIdMatchEntering = false;
-  let lastAppliedBattleSnapshotUpdatedAt = 0;
 
   function cleanupRoomIdMatchListener() {
     if (typeof roomIdMatchUnsubscribe === "function") {
@@ -17,7 +16,6 @@ export function createOnlineRoomController(ctx) {
 
     roomIdMatchEntering = true;
     roomIdMatchActiveRoomId = roomId;
-    lastAppliedBattleSnapshotUpdatedAt = 0;
     cleanupRoomIdMatchListener();
 
     const onlineRoomStatus = ctx.getOnlineRoomStatus();
@@ -66,7 +64,6 @@ export function createOnlineRoomController(ctx) {
       const roomId = ctx.createRoomId();
       roomIdMatchActiveRoomId = roomId;
       roomIdMatchEntering = false;
-      lastAppliedBattleSnapshotUpdatedAt = 0;
 
       ctx.setOnlineState({
         enabled: true,
@@ -163,7 +160,6 @@ export function createOnlineRoomController(ctx) {
 
       roomIdMatchActiveRoomId = roomId;
       roomIdMatchEntering = false;
-      lastAppliedBattleSnapshotUpdatedAt = 0;
 
       ctx.setOnlineState({
         enabled: true,
@@ -289,20 +285,7 @@ if (unitB) {
 
     ctx.updateSelectUi();
 
-    if (!ctx.isOnlineSpectator()) {
-      ctx.applyOnlineAction(roomData.action, roomData.battleSnapshot || null);
-
-      const snapshotUpdatedAt = Number(roomData.battleSnapshot?.updatedAt || 0);
-
-      if (
-        roomData.battleSnapshot &&
-        snapshotUpdatedAt > lastAppliedBattleSnapshotUpdatedAt &&
-        typeof ctx.applyOnlineBattleSnapshot === "function"
-      ) {
-        lastAppliedBattleSnapshotUpdatedAt = snapshotUpdatedAt;
-        ctx.applyOnlineBattleSnapshot(roomData.battleSnapshot);
-      }
-    }
+    // Initialize before applying received battle state.
 
     if (
       !ctx.isOnlineSpectator() &&
@@ -315,6 +298,9 @@ if (unitB) {
       ctx.saveOnlineEncounteredPlayer(roomData);
       ctx.setOnlineBattleStarted(true);
       ctx.initOnline1v1Battle(ctx.getSelectedUnitA(), ctx.getSelectedUnitB());
+    }
+    if (!ctx.isOnlineSpectator() && ctx.getOnlineBattleStarted()) {
+      ctx.applyOnlineAction(roomData.action, roomData.battleSnapshot || null);
     }
   }
 

@@ -1,4 +1,4 @@
-import { createAttack } from "./js_battle_system.js";
+import { createAttack, applyCriticalToAttacks } from "./js_battle_system.js";
 
 import {
   getSlotByKey,
@@ -115,27 +115,6 @@ export function createActionLayer(ctx) {
     };
   }
 
-function applyCriticalToAttacks(actor, attacks) {
-    if (!Array.isArray(attacks)) return [];
-
-    return attacks.map((attack) => {
-      if (!attack) return attack;
-
-      if (attack.criticalFixed === true) {
-        return { ...attack };
-      }
-
-      const criticalHit =
-        typeof ctx.rollCritical === "function"
-          ? ctx.rollCritical(actor)
-          : false;
-
-      return {
-        ...attack,
-        criticalHit
-      };
-    });
-  }
 
 function consumeSpecialActionCost(ownerPlayer, actor, cost = 1) {
   const amount = Math.max(1, Number(cost || 1));
@@ -789,7 +768,7 @@ if (defender) {
     }
 
   function startAttackQte(attacks, extraContext = {}) {
-      ctx.setCurrentAttack(applyCriticalToAttacks(actor, attacks));
+      ctx.setCurrentAttack(applyCriticalToAttacks(actor, attacks, ctx.rollCritical));
       ctx.setCurrentAttackContext({
         ownerPlayer: slotMeta.ownerPlayer,
         enemyPlayer: slotMeta.enemyPlayer,

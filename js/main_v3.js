@@ -1,3 +1,5 @@
+import { createOnlineActionCommit } from "./js_online_action_commit.js";
+import { createBattleDisplayCapture } from "./js_online_battle_result_sync.js";
 /*
 このファイルは関数呼び出し入口にのみ基本利用したいため、
 新規コード追加の際にこのファイルに入口以上の機能を増やしたくありません。
@@ -55,6 +57,7 @@ import {
   writeRoom,
   readRoom,
   updateRoom,
+  commitRoomBattleAction,
   listenRoom,
   buildInitialRoomData,
   cleanupOldRooms,
@@ -238,6 +241,7 @@ let currentAttackContext = null;
 let currentAttackContexts = [];
 
 let battleNotice = "";
+const battleDisplayCapture = createBattleDisplayCapture();
 let currentActionHeader = "";
 let currentActionLabel = "";
 let pendingChoice = null;
@@ -343,8 +347,8 @@ function buildOnlineBattleSnapshot() {
   return onlineSpectatorController.buildOnlineBattleSnapshot();
 }
 
-function applyOnlineBattleSnapshot(snapshot) {
-  return onlineSpectatorController.applyOnlineBattleSnapshot(snapshot);
+function applyOnlineBattleSnapshot(snapshot, options) {
+  return onlineSpectatorController.applyOnlineBattleSnapshot(snapshot, options);
 }
 
 function isOnlineSpectator() {
@@ -574,6 +578,7 @@ function setCurrentAction(header, label) {
 }
 
 function clearCurrentAction() {
+  battleDisplayCapture.clear();
   currentActionHeader = "";
   currentActionLabel = "";
   currentAttackContext = null;
@@ -632,12 +637,23 @@ function publishOnlineBattleEnd(winnerPlayer) {
   return onlineActionSync.publishOnlineBattleEnd(winnerPlayer);
 }
 
+function beginOnlineAction(kind) {
+  if (onlineState.enabled && isOnlineSpectator()) return false;
+  return onlineActionCommit.begin(kind);
+}
+
 function applyOnlineAction(action, battleSnapshot = null) {
+  if (onlineActionCommit.intercept(action, battleSnapshot)) return;
   return onlineActionSync.applyOnlineAction(action, battleSnapshot);
 }
 
 function applyOnline2v2Action(action, battleSnapshot = null) {
-  return online2v2ActionSync.applyOnline2v2Action(action, battleSnapshot);
+  if (onlineActionCommit.intercept(action, battleSnapshot)) return;
+  const result = online2v2ActionSync.applyOnline2v2Action(action, battleSnapshot);
+  if (action?.type === "breakthroughBet2v2" && !onlineState.isApplyingRemote) {
+    twoVtwoBreakthroughController?.tryRunOnlineBreakthrough();
+  }
+  return result;
 }
 
 function toggleTestMode() {
@@ -690,10 +706,12 @@ function showScreen(screenId) {
 }
 
 function renderAttackLogText(message) {
+  battleDisplayCapture.capture("log", battleNotice, message);
   return uiController.renderAttackLogText(message);
 }
 
 function renderPendingChoice() {
+  if (pendingChoice) battleDisplayCapture.capture("choice", battleNotice);
   return uiController.renderPendingChoice();
 }
 
@@ -745,6 +763,7 @@ function build1v1RenderHandlers(playerKey) {
 
   if (!state) return;
 
+  if (!beginOnlineAction()) return;
   const changed = spendEvadeForCritical(state);
   if (!changed) {
     showPopup("回避が足りません");
@@ -838,6 +857,7 @@ function build2v2RenderHandlers(playerKey) {
         return;
       }
 
+      if (!beginOnlineAction()) return;
      toggleTeamMode(playerKey);
       online2v2ActionSync.publishOnline2v2TeamModeAction(playerKey);
     },
@@ -848,6 +868,7 @@ function build2v2RenderHandlers(playerKey) {
       const team = getTeam(playerKey);
       if (!team || !team[unitKey]) return;
 
+      if (!beginOnlineAction()) return;
    setActiveUnit(playerKey, unitKey);
       redrawBattleBoards();
       online2v2ActionSync.publishOnline2v2ActiveUnitAction(playerKey, unitKey);
@@ -872,6 +893,7 @@ function build2v2RenderHandlers(playerKey) {
         return;
       }
 
+      if (!beginOnlineAction()) return;
     setFocusUnit(playerKey, unitKey);
       redrawBattleBoards();
       online2v2ActionSync.publishOnline2v2FocusUnitAction(playerKey, unitKey);
@@ -897,6 +919,7 @@ function build2v2RenderHandlers(playerKey) {
 
       if (!state) return;
 
+      if (!beginOnlineAction()) return;
       const changed = spendEvadeForCritical(state);
 
 if (!changed) {
@@ -1028,6 +1051,7 @@ function checkBattleEnd() {
 }
 
 function renderAttackChoices() {
+  battleDisplayCapture.capture("qte", battleNotice);
   return qteController.renderAttackChoices();
 }
 function canOperateQteDefender() {
@@ -1220,6 +1244,8 @@ function initOnline1v1Battle(unitA, unitB) {
 
 
 function init2v2(unitsA, unitsB) {
+  twoVtwoBreakthroughController?.clearOnlineState();
+  battleDisplayCapture.clear();
   return battleInitController.init2v2(unitsA, unitsB);
 }
 
@@ -1381,6 +1407,7 @@ function initChallenge2v2(unitsA, bossUnits) {
   return battleInitController.initChallenge2v2(unitsA, bossUnits);
 }
 battleOutcomeController = createBattleOutcomeController({
+  deferOnlineBattleFinish: (winner) => onlineActionCommit.deferFinish(winner),
   isTeamBattleMode,
   getTeam,
   getPlayerStateRaw,
@@ -1600,6 +1627,7 @@ twoVtwoAdapter = create2v2Adapter({
 });
 
 twoVtwoTauntController = create2v2TauntController({
+  beginOnlineAction,
   getBattleMode: () => battleMode,
   getCurrentPlayer: () => currentPlayer,
   getOpponentPlayer,
@@ -1632,6 +1660,11 @@ twoVtwoTauntController = create2v2TauntController({
   }
 });
 onlineSpectatorController = createOnlineSpectatorController({
+  getRenderedBattleLog: () => battleDisplayCapture.get(),
+  getBreakthroughState: () => twoVtwoBreakthroughController?.getOnlineState(),
+  restoreBreakthroughState: (state) => twoVtwoBreakthroughController?.restoreOnlineState(state),
+  renderPendingChoice,
+  renderAttackLogText,
   getBattleMode: () => battleMode,
   setBattleMode: value => {
     battleMode = value;
@@ -1731,7 +1764,31 @@ getTeamA: () => teamA,
   showPopup
 });
 
+const onlineActionCommit = createOnlineActionCommit({
+  isOnlineEnabled: () => onlineState.enabled,
+  isApplyingRemote: () => onlineState.isApplyingRemote,
+  setApplyingRemote: (value) => { onlineState.isApplyingRemote = value; },
+  getOnlineRoomId: () => onlineState.roomId,
+  getBattleMode: () => battleMode,
+  getSequence: () => onlineActionSeq,
+  getBreakthroughState: () => twoVtwoBreakthroughController?.getOnlineState(),
+  clearBreakthroughState: () => twoVtwoBreakthroughController?.clearOnlineState(),
+  afterAccepted: () => twoVtwoBreakthroughController?.tryRunOnlineBreakthrough(),
+  setSequence: (value) => { onlineActionSeq = value; onlineState.lastAppliedActionId = value; },
+  buildOnlineBattleSnapshot,
+  applyOnlineBattleSnapshot,
+  commitAction: commitRoomBattleAction,
+  updateRoom,
+  readRoom,
+  applyReceived: (action, snapshot) => battleMode === "online2v2"
+    ? applyOnline2v2Action(action, snapshot) : applyOnlineAction(action, snapshot),
+  showPopup,
+  checkBattleEnd,
+  finishBattle
+});
+
 onlineManualSnapshotSync = createOnlineManualSnapshotSync({
+  beginOnlineAction,
   isOnlineEnabled: () => onlineState.enabled,
   isApplyingRemote: () => onlineState.isApplyingRemote,
   setApplyingRemote: (value) => {
@@ -1748,7 +1805,7 @@ onlineManualSnapshotSync = createOnlineManualSnapshotSync({
     return onlineActionSeq;
   },
 
-  updateRoom,
+  updateRoom: onlineActionCommit.publish,
   buildOnlineBattleSnapshot,
   applyOnlineBattleSnapshot,
 
@@ -1787,7 +1844,7 @@ onlineActionSync = createOnlineActionSync({
     return onlineActionSeq;
   },
 
-  updateRoom,
+  updateRoom: onlineActionCommit.publish,
 
 getPlayerState,
   spendEvadeForCritical,
@@ -1797,6 +1854,7 @@ getPlayerState,
   startSlotAction,
   redrawBattleBoards,
   applyOnlineBattleSnapshot,
+  showPopup,
 
   executeSpecialRaw: (ownerPlayer, specialKey) =>
     actionLayer.executeSpecial(ownerPlayer, specialKey),
@@ -1814,6 +1872,8 @@ getPlayerState,
 });
 
 online2v2ActionSync = createOnline2v2ActionSync({
+  buildOnlineBattleSnapshot,
+  applyOnlineBattleSnapshot,
   isOnlineEnabled: () => onlineState.enabled,
   getBattleMode: () => battleMode,
   getOnlineRoomId: () => onlineState.roomId,
@@ -1839,7 +1899,7 @@ online2v2ActionSync = createOnline2v2ActionSync({
     return onlineActionSeq;
   },
 
-  updateRoom,
+  updateRoom: onlineActionCommit.publish,
 
   getCurrentTurn: () => currentTurn,
   setCurrentTurn: (value) => {
@@ -2077,6 +2137,7 @@ attackResolution = createAttackResolution({
   rollCritical
 });
 qteController = createQteController({
+  beginOnlineAction,
   isOnlineEnabled: () => onlineState.enabled,
   getOnlineMyPlayer: () => onlineState.myPlayer,
 isOnlineSpectator,
@@ -2134,6 +2195,7 @@ bossQteAutoResolver = createBossQteAutoResolver({
   rollCritical
 });
 specialActionController = createSpecialActionController({
+  beginOnlineAction,
   isOnlineEnabled: () => onlineState.enabled,
   getOnlineMyPlayer: () => onlineState.myPlayer,
   isOnlineSpectator,
@@ -2276,6 +2338,7 @@ setCurrentAttackContexts,
   startSlotAction,
   processReservedActionsForTrigger,
 
+  captureTurnEndLog: (message) => battleDisplayCapture.capture("log", "", message),
   onSlotActionResolved: publishOnlineSlotAction,
   getRollableSlotKeys,
   getRandomSlotKey,
@@ -2309,6 +2372,7 @@ cpuTurnGuard = createCpuTurnGuard({
 });
 
 twoVtwoBreakthroughController = create2v2BreakthroughController({
+  beginOnlineAction,
   getBattleMode: () => battleMode,
   getOnlineMyPlayer: () => onlineState.myPlayer,
   getTeam,
@@ -2327,19 +2391,19 @@ twoVtwoBreakthroughController = create2v2BreakthroughController({
 
   onOnline2v2BreakthroughStart: (initiatorPlayer) => {
     if (battleMode === "online2v2") {
-      online2v2ActionSync.publishOnline2v2BreakthroughStartAction(initiatorPlayer);
+      return online2v2ActionSync.publishOnline2v2BreakthroughStartAction(initiatorPlayer);
     }
   },
 
   onOnline2v2BreakthroughBet: (player, value) => {
     if (battleMode === "online2v2") {
-      online2v2ActionSync.publishOnline2v2BreakthroughBetAction(player, value);
+      return online2v2ActionSync.publishOnline2v2BreakthroughBetAction(player, value);
     }
   },
 
   onOnline2v2BreakthroughResult: (result) => {
     if (battleMode === "online2v2") {
-      online2v2ActionSync.publishOnline2v2BreakthroughResultAction(result);
+      return online2v2ActionSync.publishOnline2v2BreakthroughResultAction(result);
     }
   },
 
@@ -2347,6 +2411,7 @@ twoVtwoBreakthroughController = create2v2BreakthroughController({
   showPopup
 });
 turnActionController = createTurnActionController({
+  beginOnlineAction,
   isOnlineEnabled: () => onlineState.enabled,
   getOnlineMyPlayer: () => onlineState.myPlayer,
   isOnlineSpectator,
@@ -2879,6 +2944,8 @@ onSelectUnit: (unit) => {
 
 
 twoVtwoActions = create2v2Actions({
+  beginOnlineAction,
+  getOnlineMyPlayer: () => onlineState.myPlayer,
   getBattleMode: () => battleMode,
 isTeamBattleMode,
 

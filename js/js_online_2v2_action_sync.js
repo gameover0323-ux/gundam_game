@@ -1,3 +1,4 @@
+import { withBattleResult, readBattleResult } from "./js_online_battle_result_sync.js";
 export function createOnline2v2ActionSync(ctx) {
   const appliedActionKeys = new Set();
 
@@ -58,32 +59,7 @@ export function createOnline2v2ActionSync(ctx) {
     }
   }
 
-  // Preserve completed results for Unicorn and Calibarn matches.
-  // Calibarn also changes both teams' state at turn end; retain that result.
-  // JSON string preserves empty maps/arrays through Firebase's object encoding.
-  function buildUnicornResult(type) {
-    if (!["slot2v2", "special2v2", "qte2v2", "endTurn2v2"].includes(type)) return null;
-    const teamA = ctx.getTeam("A");
-    const teamB = ctx.getTeam("B");
-    if (!teamA || !teamB) return null;
-    const units = [teamA.unit1, teamA.unit2, teamB.unit1, teamB.unit2];
-    const calibarnMatch = units.some(unit => ["calibarn", "cpu_calibarn"].includes(unit?.unitId));
-    const unicornMatch = units.some(unit => ["unicorn_gundam", "cpu_unicorn_gundam"].includes(unit?.unitId));
-    if (!calibarnMatch && (!unicornMatch || type === "endTurn2v2")) return null;
-    return JSON.stringify({
-      teamA, teamB,
-      currentTurn: ctx.getCurrentTurn(),
-      currentPlayer: ctx.getCurrentPlayer(),
-      currentAttack: ctx.getCurrentAttack(),
-      currentAttackContext: ctx.getCurrentAttackContext(),
-      currentAttackContexts: ctx.getCurrentAttackContexts(),
-      pendingChoice: ctx.getPendingChoice(),
-      battleNotice: ctx.getBattleNotice(),
-      currentActionHeader: ctx.getCurrentActionHeader(),
-      currentActionLabel: ctx.getCurrentActionLabel()
-    });
-  }
-
+  // Legacy receiver for older clients.
   function applyUnicornResult(json) {
     const result = JSON.parse(json);
     if (!result?.teamA?.unit1 || !result?.teamB?.unit1 || !Array.isArray(result.currentAttack)) return false;
@@ -112,8 +88,7 @@ export function createOnline2v2ActionSync(ctx) {
     if (typeof ctx.setOnlineActionSeq === "function") ctx.setOnlineActionSeq(nextSeq);
 
     const now = Date.now();
-    const resultSnapshotJson = buildUnicornResult(type);
-    if (resultSnapshotJson) payload = { ...payload, resultSnapshotJson };
+    payload = withBattleResult(ctx, payload);
     const action = {
       actionId: nextSeq,
       actionSeq: nextSeq,
@@ -125,19 +100,20 @@ export function createOnline2v2ActionSync(ctx) {
     };
 
     appliedActionKeys.add(action.actionKey);
+    ctx.setLastAppliedActionId?.(nextSeq);
 
-    ctx.updateRoom(ctx.getOnlineRoomId(), {
+    return ctx.updateRoom(ctx.getOnlineRoomId(), {
       action,
       "meta/updatedAt": Date.now()
     });
   }
 
   function publishOnline2v2SnapshotAction(type, actor, payload = {}) {
-    publishAction(type, actor, payload);
+    return publishAction(type, actor, payload);
   }
 
   function publishOnline2v2SlotAction(ownerPlayer, slotMode = "team", unitKey = null, slotKeys = null) {
-    publishAction("slot2v2", ownerPlayer, {
+    return publishAction("slot2v2", ownerPlayer, {
       slotMode,
       unitKey,
       slotKeys: slotKeys || null,
@@ -146,12 +122,12 @@ export function createOnline2v2ActionSync(ctx) {
   }
 
   function publishOnline2v2SpecialAction(ownerPlayer, specialKey) {
-    publishAction("special2v2", ownerPlayer, { specialKey });
+    return publishAction("special2v2", ownerPlayer, { specialKey });
   }
 
   function publishOnline2v2ChoiceAction(choice, selectedValue) {
     const actor = choice?.ownerPlayer || ctx.getOnlineMyPlayer();
-    publishAction("choice2v2", actor, {
+    return publishAction("choice2v2", actor, {
       source: choice?.source || null,
       choiceType: choice?.choiceType || null,
       selectedValue
@@ -159,51 +135,51 @@ export function createOnline2v2ActionSync(ctx) {
   }
 
   function publishOnline2v2QteAction(kind, index) {
-    publishAction("qte2v2", ctx.getOnlineMyPlayer(), { kind, index });
+    return publishAction("qte2v2", ctx.getOnlineMyPlayer(), { kind, index });
   }
 
   function publishOnline2v2CriticalBoostAction(ownerPlayer, unitKey = null) {
-    publishAction("criticalBoost2v2", ownerPlayer, { unitKey });
+    return publishAction("criticalBoost2v2", ownerPlayer, { unitKey });
   }
 
   function publishOnline2v2EndTurnAction(actorPlayer) {
-    publishAction("endTurn2v2", actorPlayer, {});
+    return publishAction("endTurn2v2", actorPlayer, {});
   }
 
   function publishOnline2v2BattleEnd(winnerPlayer) {
-    publishAction("battleEnd2v2", winnerPlayer, { winner: winnerPlayer });
+    return publishAction("battleEnd2v2", winnerPlayer, { winner: winnerPlayer });
   }
 
   function publishOnline2v2TeamModeAction(ownerPlayer) {
-    publishAction("teamMode2v2", ownerPlayer, {});
+    return publishAction("teamMode2v2", ownerPlayer, {});
   }
 
   function publishOnline2v2ActiveUnitAction(ownerPlayer, unitKey) {
-    publishAction("activeUnit2v2", ownerPlayer, { unitKey });
+    return publishAction("activeUnit2v2", ownerPlayer, { unitKey });
   }
 
   function publishOnline2v2FocusUnitAction(ownerPlayer, unitKey) {
-    publishAction("focusUnit2v2", ownerPlayer, { unitKey });
+    return publishAction("focusUnit2v2", ownerPlayer, { unitKey });
   }
 
   function publishOnline2v2TauntAction(ownerPlayer, targetUnitKey) {
-    publishAction("taunt2v2", ownerPlayer, { targetUnitKey });
+    return publishAction("taunt2v2", ownerPlayer, { targetUnitKey });
   }
 
   function publishOnline2v2DuelAction(ownerPlayer, ownUnitKey) {
-    publishAction("duel2v2", ownerPlayer, { ownUnitKey });
+    return publishAction("duel2v2", ownerPlayer, { ownUnitKey });
   }
 
   function publishOnline2v2BreakthroughStartAction(initiatorPlayer) {
-    publishAction("breakthroughStart2v2", initiatorPlayer, { initiatorPlayer });
+    return publishAction("breakthroughStart2v2", initiatorPlayer, { initiatorPlayer });
   }
 
   function publishOnline2v2BreakthroughBetAction(player, value) {
-    publishAction("breakthroughBet2v2", player, { player, value });
+    return publishAction("breakthroughBet2v2", player, { player, value });
   }
 
   function publishOnline2v2BreakthroughResultAction(result) {
-    publishAction("breakthroughResult2v2", ctx.getOnlineMyPlayer(), { result });
+    return publishAction("breakthroughResult2v2", ctx.getOnlineMyPlayer(), { result });
   }
 
   function getCriticalTarget(action) {
@@ -220,7 +196,7 @@ export function createOnline2v2ActionSync(ctx) {
     ctx.redrawBattleBoards();
   }
 
-  function applyOnline2v2Action(action) {
+  function applyOnline2v2Action(action, battleSnapshot = null) {
     if (!ctx.isOnlineEnabled() || !action) return;
     if (ctx.getBattleMode() !== "online2v2") return;
 
@@ -229,11 +205,31 @@ export function createOnline2v2ActionSync(ctx) {
 
     appliedActionKeys.add(actionKey);
 
+    const sequence = Number(action.actionSeq ?? action.actionId ?? 0);
+    const previous = Number(ctx.getLastAppliedActionId?.() || 0);
+    if (sequence > 0) {
+      ctx.setOnlineActionSeq?.(Math.max(Number(ctx.getOnlineActionSeq?.() || 0), sequence));
+      ctx.setLastAppliedActionId?.(Math.max(previous, sequence));
+    }
+    if (sequence > 0 && sequence <= previous && action.payload?.resultVersion === 1) return;
+    if (sequence > 0 && sequence < previous && action.type === "manualSnapshot2v2") return;
     if (action.actor === ctx.getOnlineMyPlayer()) return;
 
     ctx.setApplyingRemote(true);
 
     try {
+      if (action.payload?.resultVersion === 1) {
+        ctx.applyOnlineBattleSnapshot(readBattleResult(action, "online2v2"), { authoritativeAction: true });
+        // Breakthrough state and result UI are restored together by the snapshot.
+        const winner = action.payload.resultWinner || (action.type === "battleEnd2v2" ? action.payload.winner : null);
+        if (winner === "A" || winner === "B") ctx.finishBattle(winner);
+        else if (["slot2v2", "special2v2", "choice2v2", "qte2v2", "endTurn2v2"].includes(action.type)) ctx.checkBattleEnd();
+        return;
+      }
+      if (action.type === "manualSnapshot2v2") {
+        if (battleSnapshot) ctx.applyOnlineBattleSnapshot(battleSnapshot, { authoritativeAction: true });
+        return;
+      }
       if (["slot2v2", "special2v2", "qte2v2", "endTurn2v2"].includes(action.type) && typeof action.payload?.resultSnapshotJson === "string") {
         if (applyUnicornResult(action.payload.resultSnapshotJson)) {
           if (["qte2v2", "endTurn2v2"].includes(action.type)) ctx.checkBattleEnd();
@@ -349,6 +345,9 @@ export function createOnline2v2ActionSync(ctx) {
         const winner = action.payload?.winner;
         if (winner) ctx.finishBattle(winner);
       }
+    } catch (error) {
+      console.error("オンライン2on2同期エラー", error);
+      ctx.showPopup?.("同期データを適用できません。手動同期を行ってください。");
     } finally {
       ctx.setApplyingRemote(false);
     }

@@ -38,6 +38,7 @@ export function createQteController(ctx) {
       return;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     const result = ctx.attackTakeHit(i);
     ctx.checkBattleEnd();
 
@@ -52,6 +53,7 @@ export function createQteController(ctx) {
       return;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     const result = ctx.attackEvadeAttack(i);
 
     ctx.publishOnlineQteAction("evade", i);
@@ -65,6 +67,7 @@ export function createQteController(ctx) {
       return;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     const result = ctx.attackSupportDefenseAttack(i);
     ctx.checkBattleEnd();
 

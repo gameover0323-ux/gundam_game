@@ -1,5 +1,6 @@
 import { isCalibarnStormSideStopped } from "./js_calibarn_data_storm.js";
-import { executeUnitExtraWeaponResult } from "./js_unit_runtime.js";
+import { executeUnitExtraWeaponResult, rollCritical } from "./js_unit_runtime.js";
+import { applyCriticalToAttacks } from "./js_battle_system.js";
 import { getFrostBrothersDerivedState } from "./js_unit_rules_frost_brothers.js";
 
 export function create2v2Actions(ctx) {
@@ -257,7 +258,7 @@ export function create2v2Actions(ctx) {
         evadeCount: 0
       });
 
-      attacks.forEach((attack) => {
+      applyCriticalToAttacks(unit, attacks, rollCritical).forEach((attack) => {
         currentAttack.push({
           ...attack,
           groupId,
@@ -322,13 +323,21 @@ export function create2v2Actions(ctx) {
     return slotKeys;
   }
 
+  function canOperateOnlineSlot(options) {
+    return ctx.getBattleMode() !== "online2v2" ||
+      options?.suppressOnlinePublish === true ||
+      ctx.getOnlineMyPlayer?.() === ctx.getCurrentPlayer();
+  }
+
   function executeTeamSlot(options = {}) {
+    if (!canOperateOnlineSlot(options)) { ctx.showPopup("相手のターンです"); return; }
     if (!isTeamBattleMode()) {
       ctx.executeSlot();
       return;
     }
 
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
+    if (!options.suppressOnlinePublish && ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
     if (isCalibarnStormSideStopped(ctx, currentPlayer)) { ctx.showPopup("データストーム：行動停止中"); return; }
@@ -431,9 +440,11 @@ export function create2v2Actions(ctx) {
   }
 
   function executeSingleTeamSlot(unitKey, options = {}) {
+    if (!canOperateOnlineSlot(options)) { ctx.showPopup("相手のターンです"); return; }
     if (!isTeamBattleMode()) return;
     if (isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) { ctx.showPopup("データストーム：行動停止中"); return; }
     if (ctx.hasPendingChoice() || ctx.getCurrentAttack().length > 0) return;
+    if (!options.suppressOnlinePublish && ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
     const team = ctx.getTeam(currentPlayer);

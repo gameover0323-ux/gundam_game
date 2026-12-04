@@ -40,6 +40,15 @@ export function createAttack(damage, count, options = {}) {
   return attacks;
 }
 
+export function applyCriticalToAttacks(actor, attacks, rollCritical) {
+  if (!Array.isArray(attacks)) return [];
+  return attacks.map(attack => {
+    if (!attack) return attack;
+    if (attack.criticalFixed === true) return { ...attack };
+    return { ...attack, criticalHit: typeof rollCritical === "function" ? rollCritical(actor) : false };
+  });
+}
+
 export function calculateDamage(attack, defender) {
   let dmg = attack.damage;
 

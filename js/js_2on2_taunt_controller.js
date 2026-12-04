@@ -401,6 +401,7 @@ PLAYER ${enemyPlayer} の挑発対象を選択
       btn.disabled = isDefeated(unit);
 
       btn.addEventListener("click", () => {
+        if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
         const result = startTaunt(ownerPlayer, unitKey);
         attackLog.textContent = result.message;
         ctx.showPopup(result.message);
@@ -434,6 +435,7 @@ PLAYER ${ownerPlayer} の決戦機体を選択
       btn.disabled = isDefeated(unit);
 
       btn.addEventListener("click", () => {
+        if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
         const result = startDuel(ownerPlayer, unitKey);
         attackLog.textContent = result.message;
         ctx.showPopup(result.message);

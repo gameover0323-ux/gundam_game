@@ -1,3 +1,5 @@
+import { readBattleResult } from "./js_online_battle_result_sync.js";
+
 export function createOnlineSpectatorController(ctx) {
   let lastAppliedSnapshotUpdatedAt = 0;
 
@@ -46,19 +48,21 @@ function buildOnlineBattleSnapshot() {
       battleNotice: ctx.getBattleNotice(),
       currentActionHeader: ctx.getCurrentActionHeader(),
       currentActionLabel: ctx.getCurrentActionLabel(),
+      renderedLog: ctx.getRenderedBattleLog?.() || null,
+      breakthroughState: ctx.getBattleMode() === "online2v2" ? cloneValue(ctx.getBreakthroughState?.()) : null,
       updatedAt: Date.now()
     };
 }
-  function applyOnlineBattleSnapshot(snapshot) {
+  function applyOnlineBattleSnapshot(snapshot, options = {}) {
     if (!snapshot) return;
 
     const snapshotUpdatedAt = Number(snapshot.updatedAt || 0);
 
-    if (snapshotUpdatedAt > 0 && snapshotUpdatedAt < lastAppliedSnapshotUpdatedAt) {
+    if (!options.authoritativeAction && snapshotUpdatedAt > 0 && snapshotUpdatedAt < lastAppliedSnapshotUpdatedAt) {
       return;
     }
 
-    if (snapshotUpdatedAt > 0) {
+    if (!options.authoritativeAction && snapshotUpdatedAt > 0) {
       lastAppliedSnapshotUpdatedAt = snapshotUpdatedAt;
     }
 
@@ -75,6 +79,12 @@ if (snapshot.teamA && typeof ctx.setTeamA === "function") {
 
     if (snapshot.teamB && typeof ctx.setTeamB === "function") {
       ctx.setTeamB(cloneValue(snapshot.teamB));
+    }
+    if (snapshot.mode === "online2v2") {
+      const a = ctx.getTeamA?.();
+      const b = ctx.getTeamB?.();
+      if (a) ctx.setPlayerAState(a[a.activeUnitKey || "unit1"] || a.unit1);
+      if (b) ctx.setPlayerBState(b[b.activeUnitKey || "unit1"] || b.unit1);
     }
     ctx.setCurrentTurn(Number(snapshot.currentTurn || 1));
     ctx.setCurrentPlayer(snapshot.currentPlayer === "B" ? "B" : "A");
@@ -97,6 +107,20 @@ if (typeof ctx.setPendingChoice === "function") {
       ctx.setPendingChoice(cloneValue(snapshot.pendingChoice));
 }
     ctx.redrawBattleBoards();
+    if (options.authoritativeAction) {
+      if (snapshot.mode === "online2v2" && ctx.restoreBreakthroughState?.(snapshot.breakthroughState)) return;
+      const log = snapshot.renderedLog;
+      if (snapshot.pendingChoice && typeof ctx.renderPendingChoice === "function") {
+        ctx.renderPendingChoice();
+      } else if (Array.isArray(snapshot.currentAttack) && snapshot.currentAttack.length > 0) {
+        if (log?.kind === "qte") ctx.setBattleNotice(log.notice || snapshot.battleNotice || "");
+        ctx.renderAttackChoices();
+      } else if (typeof ctx.renderAttackLogText === "function") {
+        if (log?.kind === "log") ctx.setBattleNotice(log.notice || snapshot.battleNotice || "");
+        ctx.renderAttackLogText(log?.kind === "log" ? log.message : (snapshot.battleNotice || "行動解決済み"));
+      }
+      return;
+    }
     ctx.renderAttackChoices();
     ctx.ensureOnlineBattleExtraUi();
     ensureSpectatorBattleUi();
@@ -234,6 +258,7 @@ if (typeof ctx.setPendingChoice === "function") {
 
   async function enterSpectatorRoom(roomId) {
     lastAppliedSnapshotUpdatedAt = 0;
+    let lastResultSequence = 0;
 
     ctx.setOnlineState({
       enabled: true,
@@ -256,7 +281,7 @@ if (typeof ctx.setPendingChoice === "function") {
     ctx.setOnlineBattleStarted(true);
 
     ctx.listenRoom(roomId, latestRoomData => {
-      if (!latestRoomData) return;
+      if (!latestRoomData || ctx.getOnlineState()?.roomId !== roomId || !isOnlineSpectator()) return;
 
       const spectatorData = latestRoomData.spectators?.[spectatorSessionId] || null;
 
@@ -274,6 +299,25 @@ if (typeof ctx.setPendingChoice === "function") {
 
       ctx.applyOnlineRoomData(latestRoomData);
       renderSpectatorBattleUi(latestRoomData);
+
+      const action = latestRoomData.action;
+      if (action?.payload?.resultVersion === 1) {
+        const sequence = Number(action.actionId || 0);
+        if (sequence <= lastResultSequence) return;
+        try {
+          const mode = latestRoomData.meta?.mode === "online2v2" ? "online2v2" : "online1v1";
+          const snapshot = readBattleResult(action, mode);
+          ctx.setBattleMode(mode);
+          applyOnlineBattleSnapshot(snapshot, { authoritativeAction: true });
+          lastResultSequence = sequence;
+          ctx.showScreen("battle");
+          ctx.ensureOnlineBattleExtraUi();
+          renderSpectatorBattleUi(latestRoomData);
+        } catch (error) {
+          console.error("観戦同期エラー", error);
+        }
+        return;
+      }
 
       if (latestRoomData.battleSnapshot) {
         applyOnlineBattleSnapshot(latestRoomData.battleSnapshot);

@@ -28,6 +28,7 @@ export function createOnlineManualSnapshotSync(ctx) {
     if (!ctx.isOnlineEnabled()) return false;
     if (ctx.isApplyingRemote()) return false;
     if (!ctx.getOnlineRoomId()) return false;
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction("manual")) return false;
 
     const snapshot = ctx.buildOnlineBattleSnapshot?.();
     if (!snapshot) return false;
@@ -35,12 +36,12 @@ export function createOnlineManualSnapshotSync(ctx) {
     const actionId = ctx.nextOnlineActionSeq();
     const createdAt = Date.now();
 
-    await ctx.updateRoom(ctx.getOnlineRoomId(), {
+    const accepted = await ctx.updateRoom(ctx.getOnlineRoomId(), {
       action: {
         actionId,
         actor: ctx.getOnlineMyPlayer(),
         type: getActionType(),
-        payload: {},
+        payload: { resultVersion: 1, resultSnapshotJson: JSON.stringify(snapshot) },
         createdAt
       },
       battleSnapshot: {
@@ -51,7 +52,7 @@ export function createOnlineManualSnapshotSync(ctx) {
       "meta/updatedAt": Date.now()
     });
 
-    return true;
+    return accepted !== false;
   }
 
   function applyOnlineManualSnapshotAction(action, battleSnapshot = null) {

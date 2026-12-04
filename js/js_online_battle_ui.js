@@ -264,8 +264,8 @@ async function requestManualSync() {
       return;
     }
 
-    await ctx.publishOnlineManualSnapshot();
-    ctx.showPopup("現在の状況を送信しました");
+    const accepted = await ctx.publishOnlineManualSnapshot();
+    if (accepted !== false) ctx.showPopup("現在の状況を送信しました");
   }
   
   async function requestOnlinePeace() {

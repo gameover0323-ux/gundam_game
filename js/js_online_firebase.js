@@ -12,7 +12,8 @@ import {
   orderByChild,
   endAt,
   limitToLast,
-  push
+  push,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAycT0fkOYGT59qutLaBjxOTq9ZILNDTL4",
@@ -46,6 +47,19 @@ export function writeRoom(roomId, data) {
 
 export function updateRoom(roomId, patch) {
   return update(getRoomRef(roomId), patch);
+}
+
+// Commit only if the sender's previous battle revision still matches Firebase.
+export async function commitRoomBattleAction(roomId, action, expectedActionId) {
+  const actionRef = child(getRoomRef(roomId), "action");
+  const result = await runTransaction(actionRef, current => {
+    if (!current || Number(current.actionId || 0) !== expectedActionId) return;
+    return action;
+  }, { applyLocally: false });
+  if (result.committed) {
+    updateRoom(roomId, { "meta/updatedAt": Date.now() }).catch(error => console.warn("Battle timestamp update failed", error));
+  }
+  return { committed: result.committed, action: result.snapshot.val() };
 }
 
 export function readRoom(roomId) {

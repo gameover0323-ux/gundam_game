@@ -155,6 +155,7 @@ export function createSpecialActionController(ctx) {
       }
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     const result = ctx.executeSpecialRaw(ownerPlayer, specialKey);
     ctx.publishOnlineSpecialAction(ownerPlayer, specialKey);
     return result;
@@ -178,8 +179,11 @@ export function createSpecialActionController(ctx) {
       }
     }
 
+    if (!choice) return;
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
+    const result = ctx.resolvePendingChoiceRaw(selectedValue);
     ctx.publishOnlineChoiceAction(choice, selectedValue);
-    return ctx.resolvePendingChoiceRaw(selectedValue);
+    return result;
   }
 
   return {

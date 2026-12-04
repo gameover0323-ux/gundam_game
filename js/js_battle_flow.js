@@ -190,10 +190,13 @@ function setupCpu2v2TurnStart() {
       return;
     }
 
+    if (ctx.getCurrentAttack?.().length > 0) { ctx.renderAttackChoices(); return; }
     const attacker = ctx.getPlayerState(ctx.getCurrentPlayer());
+    if (!attacker) return;
     if (isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) {
       suppressCalibarnStormActions(ctx, ctx.getCurrentPlayer());
       ctx.showPopup("データストーム：このターンは行動停止");
+      ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
       return;
     }
 
@@ -202,6 +205,7 @@ function setupCpu2v2TurnStart() {
       ctx.processReservedActionsForTrigger(ctx.getCurrentPlayer(), "turn_start");
 
     if (reservedStarted) {
+      ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
       return;
     }
 
@@ -230,6 +234,7 @@ function setupCpu2v2TurnStart() {
         });
         ctx.redrawBattleBoards();
         ctx.renderAttackChoices();
+        ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
         return;
       }
     }
@@ -247,18 +252,21 @@ function setupCpu2v2TurnStart() {
       ctx.renderAttackLogText(`${attacker.name} は行動不能：行動権-${penalty}`);
 
       if (!canConsumeAction(attacker, 1)) {
+        ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
         return;
       }
     }
 
     if (!canConsumeAction(attacker, 1)) {
       ctx.showPopup("残り行動数が足りない");
+      ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
       return;
     }
 
     const rollableSlotKeys = ctx.getRollableSlotKeys(attacker);
     if (!Array.isArray(rollableSlotKeys) || rollableSlotKeys.length === 0) {
       ctx.showPopup("使用可能なスロットがない");
+      ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
       return;
     }
 
@@ -284,7 +292,10 @@ function setupCpu2v2TurnStart() {
     ];
 
     const started = ctx.startSlotAction(ownerPlayer, slotKey);
-    if (!started) return;
+    if (!started) {
+      ctx.onSlotActionResolved?.(ownerPlayer, slotKey);
+      return;
+    }
 
     consumeActionCount(attacker, 1);
 
@@ -473,7 +484,9 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
     const attackLog = document.getElementById("attackLog");
     if (attackLog) {
       const stormMessage = isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer()) ? "データストーム：全行動権無効（ターン送り可能）" : null;
-      attackLog.textContent = [turnEndResult.message, stormMessage].filter(Boolean).map(tr).join("\n") || "バトル開始待機中";
+      const rawLog = [turnEndResult.message, stormMessage].filter(Boolean);
+      ctx.captureTurnEndLog?.(rawLog.join("\n") || "バトル開始待機中");
+      attackLog.textContent = rawLog.map(tr).join("\n") || "バトル開始待機中";
     }
 
     ctx.redrawBattleBoards();

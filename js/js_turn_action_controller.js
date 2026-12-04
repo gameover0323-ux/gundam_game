@@ -15,10 +15,12 @@ export function createTurnActionController(ctx) {
       return;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     return ctx.executeSlotRaw();
   }
 
   function simulateSlot() {
+    if (ctx.isOnlineEnabled()) { ctx.showPopup("オンライン対戦では出目シミュレーションを使用できません"); return; }
     return ctx.simulateSlotRaw();
   }
 
@@ -43,6 +45,7 @@ export function createTurnActionController(ctx) {
       return;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
     const result = ctx.endTurnRaw();
 
     if (ctx.isOnlineEnabled() && beforePlayer !== ctx.getCurrentPlayer()) {

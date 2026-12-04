@@ -7,6 +7,8 @@ export function create2v2BreakthroughController(ctx) {
   let onlineBetA = null;
   let onlineBetB = null;
   let onlineResultApplied = false;
+  let onlinePhaseActive = false;
+  let onlineLastResult = null;
 
   function getAttackLog() {
     return document.getElementById("attackLog");
@@ -44,6 +46,30 @@ function getOpponentPlayer(player) {
     onlineBetA = null;
     onlineBetB = null;
     onlineResultApplied = false;
+    onlineLastResult = null;
+  }
+
+  function clearOnlineState() {
+    resetOnlineBets();
+    onlinePhaseActive = false;
+  }
+
+  function getOnlineState() {
+    if (!onlinePhaseActive) return null;
+    return { active: true, betA: onlineBetA, betB: onlineBetB, result: onlineLastResult };
+  }
+
+  function restoreOnlineState(state) {
+    clearOnlineState();
+    if (state?.active !== true) return false;
+    onlinePhaseActive = true;
+    onlineBetA = state.betA ?? null;
+    onlineBetB = state.betB ?? null;
+    onlineLastResult = state.result || null;
+    onlineResultApplied = !!onlineLastResult;
+    if (onlineLastResult) renderResult(onlineLastResult, { publishOnline: false });
+    else renderBetChoice({ suppressOnlinePublish: true });
+    return true;
   }
 
   function getBetValue(player) {
@@ -64,7 +90,7 @@ function getOpponentPlayer(player) {
   }
 
   function runOnlineBreakthroughIfReady() {
-    if (!isOnline2v2()) return false;
+    if (!isOnline2v2() || !onlinePhaseActive) return false;
     if (!bothBetsReady()) return false;
     if (onlineResultApplied) return true;
 
@@ -73,6 +99,7 @@ function getOpponentPlayer(player) {
       return true;
     }
 
+    if (ctx.beginOnlineAction && !ctx.beginOnlineAction("breakthrough")) return true;
     const result = engine.runBreakthrough({
       betA: onlineBetA,
       betB: onlineBetB
@@ -104,7 +131,14 @@ function getOpponentPlayer(player) {
     attackLog.appendChild(summary);
   }
 
-  function renderBetChoice() {
+  function renderBetChoice(options = {}) {
+    const starting = isOnline2v2() && !!options.initiatorPlayer && !options.suppressOnlinePublish;
+    if (starting) {
+      if (onlinePhaseActive && !onlineLastResult?.winnerPlayer) return;
+      if (ctx.beginOnlineAction && !ctx.beginOnlineAction("breakthrough")) return;
+      resetOnlineBets();
+    }
+    if (isOnline2v2()) onlinePhaseActive = true;
     if (isOnline2v2() && onlineBetA === null && onlineBetB === null) {
       onlineResultApplied = false;
     }
@@ -140,12 +174,13 @@ function getOpponentPlayer(player) {
             btn.disabled = true;
           }
 
-          btn.addEventListener("click", () => {
-            if (!canSelectBet(player)) {
+          btn.addEventListener("click", async () => {
+            if (!canSelectBet(player) || getBetValue(player) !== null) {
               if (ctx.showPopup) ctx.showPopup("自分側のベットのみ選択できます");
               return;
             }
 
+            if (isOnline2v2() && ctx.beginOnlineAction && !ctx.beginOnlineAction("breakthrough")) return;
            setBetValue(player, i);
 
 if (shouldAutoMirrorCpuBet()) {
@@ -155,14 +190,10 @@ if (shouldAutoMirrorCpuBet()) {
   }
 }
 
-if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
-              ctx.onOnline2v2BreakthroughBet(player, i);
-            }
-
-            if (isOnline2v2()) {
-              if (!runOnlineBreakthroughIfReady()) {
-                render();
-              }
+if (isOnline2v2()) {
+              render();
+              const accepted = await ctx.onOnline2v2BreakthroughBet?.(player, i);
+              if (accepted !== false) runOnlineBreakthroughIfReady();
               return;
             }
 
@@ -186,6 +217,7 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     }
 
     render();
+    if (starting) ctx.onOnline2v2BreakthroughStart?.(options.initiatorPlayer);
   }
 
   function renderResult(result, options = {}) {
@@ -193,6 +225,10 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     if (!attackLog || !result) return;
 
     onlineResultApplied = true;
+    if (isOnline2v2()) {
+      onlinePhaseActive = true;
+      onlineLastResult = result;
+    }
 
     attackLog.innerHTML = "";
 
@@ -243,14 +279,14 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
       const retryBtn = document.createElement("button");
       retryBtn.textContent = tr("賭け直す");
       retryBtn.addEventListener("click", () => {
+        if (isOnline2v2() && ctx.beginOnlineAction && !ctx.beginOnlineAction("breakthrough")) return;
         engine.clampAllTeamEvade();
         resetOnlineBets();
 
+        renderBetChoice();
         if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughStart === "function") {
           ctx.onOnline2v2BreakthroughStart(getMyPlayer());
         }
-
-        renderBetChoice();
       });
       attackLog.appendChild(retryBtn);
     }
@@ -273,10 +309,8 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
     if (!Number.isInteger(safeValue) || safeValue < 0 || safeValue > 10) return;
 
     setBetValue(player, safeValue);
-
-    if (!runOnlineBreakthroughIfReady()) {
-      renderBetChoice();
-    }
+    onlinePhaseActive = true;
+    renderBetChoice();
   }
 
   function applyOnlineResult(result) {
@@ -293,6 +327,10 @@ if (isOnline2v2() && typeof ctx.onOnline2v2BreakthroughBet === "function") {
   return {
     renderBetChoice,
     renderResult,
+    getOnlineState,
+    restoreOnlineState,
+    clearOnlineState,
+    tryRunOnlineBreakthrough: runOnlineBreakthroughIfReady,
     applyOnlineBet,
     applyOnlineResult,
     runBreakthrough: engine.runBreakthrough,

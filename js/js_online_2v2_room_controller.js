@@ -336,15 +336,7 @@ function applyOnline2v2RoomData(roomData) {
       ctx.updateSelectUi();
     }
 
-    if (
-      !isOnlineSpectator() &&
-      typeof ctx.applyOnline2v2Action === "function"
-    ) {
-      ctx.applyOnline2v2Action(
-        roomData.action,
-        roomData.battleSnapshot || null
-      );
-    }
+    // Initialize before applying received battle state.
 
     const aReady = playerA.ready === true || idsA.length >= 2;
     const bReady = playerB.ready === true || idsB.length >= 2;
@@ -360,6 +352,10 @@ function applyOnline2v2RoomData(roomData) {
       ctx.saveOnlineEncounteredPlayer(roomData);
       ctx.setOnlineBattleStarted(true);
       initOnline2v2Battle(unitsA, unitsB);
+    }
+    if (!isOnlineSpectator() && ctx.getOnlineBattleStarted() &&
+        typeof ctx.applyOnline2v2Action === "function") {
+      ctx.applyOnline2v2Action(roomData.action, roomData.battleSnapshot || null);
     }
   }
 
