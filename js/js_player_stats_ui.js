@@ -1,53 +1,56 @@
+import { tr, getDisplayLanguage } from "./js_i18n_battle.js";
 export function createPlayerStatsUi(ctx) {
   function formatWinLose(record) {
     const win = record?.win || 0;
     const lose = record?.lose || 0;
     const total = win + lose;
     const rate = total > 0 ? Math.round((win / total) * 100) : 0;
-    return `Win ${win} Lose ${lose} 勝率${rate}%`;
+    return getDisplayLanguage() === "vi"
+      ? `Thắng ${win} · Thua ${lose} · Tỷ lệ thắng ${rate}%`
+      : `Win ${win} Lose ${lose} 勝率${rate}%`;
   }
 
   function getDisplayNameById(unitId) {
     const rawName = ctx.getUnitNameById ? ctx.getUnitNameById(unitId) : unitId;
-    if (rawName && rawName !== unitId) return rawName;
+    if (rawName && rawName !== unitId) return tr(rawName);
 
     const groups = ctx.getTitleGroups ? ctx.getTitleGroups() : [];
     const group = groups.find(item => item.groupId === unitId);
 
     if (group?.label) {
-      return String(group.label).replace(/(使用|撃破)$/g, "");
+      return tr(String(group.label).replace(/(使用|撃破)$/g, ""));
     }
 
     return unitId;
   }
 
-  function renderDefeatedList(defeated = {}) {
+  function renderDefeatedList(defeated = {}, playerIds = false) {
     const entries = Object.entries(defeated);
 
     if (entries.length === 0) {
-      return `<div class="player-stats-line">記録なし</div>`;
+      return `<div class="player-stats-line">${tr("記録なし")}</div>`;
     }
 
     return entries
       .sort((a, b) => b[1] - a[1])
       .map(([unitId, count]) => `
         <div class="player-stats-line">
-          ${getDisplayNameById(unitId)}：${count}撃破
+          ${playerIds ? unitId : getDisplayNameById(unitId)}：${getDisplayLanguage() === "vi" ? `Đã hạ ${count}` : `${count}撃破`}
         </div>
       `)
       .join("");
   }
 
-  function renderVsList(vs = {}) {
+  function renderVsList(vs = {}, playerIds = false) {
     const entries = Object.entries(vs);
 
     if (entries.length === 0) {
-      return `<div class="player-stats-line">記録なし</div>`;
+      return `<div class="player-stats-line">${tr("記録なし")}</div>`;
     }
 
     return entries
       .map(([unitId, record]) => {
-        return `<div class="player-stats-line">vs ${getDisplayNameById(unitId)}：${formatWinLose(record)}</div>`;
+        return `<div class="player-stats-line">vs ${playerIds ? unitId : getDisplayNameById(unitId)}：${formatWinLose(record)}</div>`;
       })
       .join("");
   }
@@ -110,7 +113,7 @@ export function createPlayerStatsUi(ctx) {
     const entries = Object.entries(encounteredPlayers);
 
     if (entries.length === 0) {
-      return `<div class="player-stats-line">記録なし</div>`;
+      return `<div class="player-stats-line">${tr("記録なし")}</div>`;
     }
 
     return entries
@@ -122,13 +125,13 @@ export function createPlayerStatsUi(ctx) {
       .map(([profileId, data]) => {
         const titles = Array.isArray(data.equippedTitles) && data.equippedTitles.length > 0
           ? data.equippedTitles.map(id => `[${ctx.getTitleName(id)}]`).join("")
-          : "称号なし";
+          : tr("称号なし");
 
         return `
           <button class="encountered-player-btn" data-profile-id="${profileId}">
             ${titles}<br>
             ${data.profileName || profileId}<br>
-            対戦回数：${data.count || 1}
+            ${tr("対戦回数")}：${data.count || 1}
           </button>
         `;
       })
@@ -142,15 +145,15 @@ export function createPlayerStatsUi(ctx) {
 
     const titles = Array.isArray(data.equippedTitles) && data.equippedTitles.length > 0
       ? data.equippedTitles.map(id => `[${ctx.getTitleName(id)}]`).join("")
-      : "称号なし";
+      : tr("称号なし");
 
     ctx.showPopup(
-      `プレイヤーカード<br>` +
+      `${tr("プレイヤーカード")}<br>` +
       `ID：${data.profileId}<br>` +
-      `名前：${data.profileName || data.profileId}<br>` +
-      `称号：${titles}<br>` +
-      `対戦回数：${data.count || 1}<br>` +
-      `最終遭遇：${data.lastMatchedAt || "不明"}`
+      `${tr("名前")}：${data.profileName || data.profileId}<br>` +
+      `${tr("称号")}：${titles}<br>` +
+      `${tr("対戦回数")}：${data.count || 1}<br>` +
+      `${tr("最終遭遇")}：${data.lastMatchedAt || tr("不明")}`
     );
   }
 
@@ -177,7 +180,7 @@ export function createPlayerStatsUi(ctx) {
 
     const profile = ctx.getPlayerProfile();
     if (!profile) {
-      ctx.showPopup("ログインしていません");
+      ctx.showPopup(tr("ログインしていません"));
       return;
     }
 
@@ -191,38 +194,38 @@ export function createPlayerStatsUi(ctx) {
           <summary>
             ${getDisplayNameById(unitId)}
             ${ctx.getUnitTrophyText(profile, unitId)}
-            使用回数 ${unitStats.used || 0}
+            ${tr("使用回数")} ${unitStats.used || 0}
           </summary>
 
-          <div class="player-stats-line">総合：${formatWinLose(unitStats.total)}</div>
-          <div class="player-stats-line">オフライン：${formatWinLose(unitStats.offline)}</div>
-          <div class="player-stats-line">オンライン：${formatWinLose(unitStats.online)}</div>
+          <div class="player-stats-line">${tr("総合")}：${formatWinLose(unitStats.total)}</div>
+          <div class="player-stats-line">${tr("オフライン")}：${formatWinLose(unitStats.offline)}</div>
+          <div class="player-stats-line">${tr("オンライン")}：${formatWinLose(unitStats.online)}</div>
           <div class="player-stats-line">CPU：${formatWinLose(unitStats.cpu?.total)}</div>
 
           <details>
-            <summary>CPU個別戦績</summary>
+            <summary>${tr("CPU個別戦績")}</summary>
             ${renderVsList(unitStats.cpu?.vs)}
           </details>
 
           <details>
-            <summary>オフライン対プレイアブル戦績</summary>
+            <summary>${tr("オフライン対プレイアブル戦績")}</summary>
             ${renderVsList(unitStats.vsPlayable)}
           </details>
 
           <details>
-            <summary>オンライン対プレイヤーID戦績</summary>
-            ${renderVsList(unitStats.vsOnlinePlayer)}
+            <summary>${tr("オンライン対プレイヤーID戦績")}</summary>
+            ${renderVsList(unitStats.vsOnlinePlayer, true)}
           </details>
 
           <details>
-            <summary>2v2戦績</summary>
-            <div class="player-stats-line">通常2v2：${formatWinLose(unitStats.twoVtwo?.offline?.total)}</div>
+            <summary>${tr("2v2戦績")}</summary>
+            <div class="player-stats-line">${tr("通常2v2")}：${formatWinLose(unitStats.twoVtwo?.offline?.total)}</div>
             ${renderDefeatedList(unitStats.twoVtwo?.offline?.defeated)}
 
-            <div class="player-stats-line">CPU2v2：${formatWinLose(unitStats.twoVtwo?.cpu?.total)}</div>
+            <div class="player-stats-line">${tr("CPU2v2")}：${formatWinLose(unitStats.twoVtwo?.cpu?.total)}</div>
             ${renderDefeatedList(unitStats.twoVtwo?.cpu?.defeated)}
 
-            <div class="player-stats-line">オンライン2v2：${formatWinLose(unitStats.twoVtwo?.online?.total)}</div>
+            <div class="player-stats-line">${tr("オンライン2v2")}：${formatWinLose(unitStats.twoVtwo?.online?.total)}</div>
             ${renderDefeatedList(unitStats.twoVtwo?.online?.defeated)}
           </details>
         </details>
@@ -231,40 +234,40 @@ export function createPlayerStatsUi(ctx) {
 
     content.innerHTML = `
       <div class="player-stats-line">ID：${profile.id}</div>
-      <div class="player-stats-line">名前：${profile.name}</div>
-      <div class="player-stats-line">登録日：${profile.registeredAt}</div>
+      <div class="player-stats-line">${tr("名前")}：${profile.name}</div>
+      <div class="player-stats-line">${tr("登録日")}：${profile.registeredAt}</div>
 
       <details open>
-        <summary>機体別使用戦績</summary>
-        ${unitSections || `<div class="player-stats-line">まだ戦績がありません</div>`}
+        <summary>${tr("機体別使用戦績")}</summary>
+        ${unitSections || `<div class="player-stats-line">${tr("まだ戦績がありません")}</div>`}
       </details>
 
       <details>
-        <summary>総合CPU撃破数</summary>
+        <summary>${tr("総合CPU撃破数")}</summary>
         ${renderDefeatedList(defeated.cpu)}
       </details>
 
       <details>
-        <summary>総合プレイアブル撃破数</summary>
+        <summary>${tr("総合プレイアブル撃破数")}</summary>
         ${renderDefeatedList(defeated.playable)}
       </details>
 
       <details>
-        <summary>総合ボス撃破数</summary>
+        <summary>${tr("総合ボス撃破数")}</summary>
         ${renderDefeatedList(defeated.boss)}
       </details>
 
       <details>
-        <summary>総合オンライン撃破数</summary>
-        ${renderDefeatedList(defeated.onlinePlayer)}
+        <summary>${tr("総合オンライン撃破数")}</summary>
+        ${renderDefeatedList(defeated.onlinePlayer, true)}
       </details>
 
       <details>
-        <summary>出会ったプレイヤー一覧</summary>
+        <summary>${tr("出会ったプレイヤー一覧")}</summary>
         ${renderEncounteredPlayerList(profile.encounteredPlayers)}
       </details>
 
-      <button id="openTitleCustomizeBtn">プレイヤーカスタム・通知設定</button>
+      <button id="openTitleCustomizeBtn">${tr("プレイヤーカスタム・通知設定")}</button>
     `;
 
     document.getElementById("openTitleCustomizeBtn")?.addEventListener("click", renderTitleCustomizePanel);
@@ -311,7 +314,7 @@ export function createPlayerStatsUi(ctx) {
       ctx.updatePlayerCardUi();
     } catch (error) {
       console.error(error);
-      ctx.showPopup("保存に失敗しました");
+      ctx.showPopup(tr("保存に失敗しました"));
     }
   }
 
@@ -342,7 +345,7 @@ export function createPlayerStatsUi(ctx) {
 
     const profile = ctx.getPlayerProfile();
     if (!profile) {
-      ctx.showPopup("ログインしていません");
+      ctx.showPopup(tr("ログインしていません"));
       return;
     }
 
@@ -356,8 +359,8 @@ export function createPlayerStatsUi(ctx) {
       : [];
 
     content.innerHTML = `
-      <h3>称号カスタム</h3>
-      <div class="player-stats-line">装備中：最大10個</div>
+      <h3>${tr("称号カスタム")}</h3>
+      <div class="player-stats-line">${tr("装備中：最大10個")}</div>
 
       <div class="title-equipped-area">
         ${equipped.length
@@ -366,11 +369,11 @@ export function createPlayerStatsUi(ctx) {
                 [${ctx.getTitleName(id)}] ✕
               </button>
             `).join("")
-          : `<div class="player-stats-line">称号なし</div>`
+          : `<div class="player-stats-line">${tr("称号なし")}</div>`
         }
       </div>
 
-      <h4>取得済み称号</h4>
+      <h4>${tr("取得済み称号")}</h4>
       <div class="title-list-area">
         ${unlocked.map(id => `
           <button class="title-chip owned-title" data-title-id="${id}">
@@ -382,42 +385,42 @@ export function createPlayerStatsUi(ctx) {
       <hr>
 
       <div>
-        <h3>ランダムマッチ募集通知</h3>
+        <h3>${tr("ランダムマッチ募集通知")}</h3>
         <div style="font-size:13px; margin-bottom:6px;">
-          誰かがランダムマッチを募集した時に通知する場面を選びます。
+          ${tr("誰かがランダムマッチを募集した時に通知する場面を選びます。")}
         </div>
 
         <label style="display:block;">
           <input type="checkbox" id="notifyRandomMatchTitle">
-          タイトル画面
+          ${tr("タイトル画面")}
         </label>
 
         <label style="display:block;">
           <input type="checkbox" id="notifyRandomMatchVsCpu">
-          vsCPU中
+          ${tr("vsCPU中")}
         </label>
 
         <label style="display:block;">
           <input type="checkbox" id="notifyRandomMatchVsBoss">
-          vsボス中
+          ${tr("vsボス中")}
         </label>
       </div>
 
       <hr>
 
       <div>
-        <h3>プレイヤーカード設定</h3>
-        <div>一言コメント（最大20文字・10文字で自動改行）</div>
+        <h3>${tr("プレイヤーカード設定")}</h3>
+        <div>${tr("一言コメント（最大20文字・10文字で自動改行）")}</div>
         <input id="playerCommentInput" maxlength="20">
-        <button id="savePlayerCommentBtn">コメント保存</button>
+        <button id="savePlayerCommentBtn">${tr("コメント保存")}</button>
 
-        <div style="margin-top:8px;">お気に入り機体（最大3機）</div>
+        <div style="margin-top:8px;">${tr("お気に入り機体（最大3機）")}</div>
         <div id="favoriteUnitCustomizeArea"></div>
       </div>
 
-      <button id="openTitleListBtn">称号一覧</button>
-      <button id="openTrophyCustomizeBtn">トロフィーカスタム</button>
-      <button id="backToStatsBtn">戦績に戻る</button>
+      <button id="openTitleListBtn">${tr("称号一覧")}</button>
+      <button id="openTrophyCustomizeBtn">${tr("トロフィーカスタム")}</button>
+      <button id="backToStatsBtn">${tr("戦績に戻る")}</button>
     `;
 
     const notify = profile.randomMatchNotify || {
@@ -469,7 +472,7 @@ export function createPlayerStatsUi(ctx) {
         return `
           <label style="display:block;">
             <input type="checkbox" class="favorite-unit-check" value="${unit.id}" ${checked}>
-            ${unit.name}${ctx.getUnitTrophyText(profile, unit.id)}
+            ${tr(unit.name)}${ctx.getUnitTrophyText(profile, unit.id)}
           </label>
         `;
       }).join("");
@@ -504,7 +507,7 @@ export function createPlayerStatsUi(ctx) {
         }
 
         if (profile.equippedTitles.length >= 10) {
-          ctx.showPopup("装備できる称号は10個までです");
+          ctx.showPopup(tr("装備できる称号は10個までです"));
           return;
         }
 
@@ -545,18 +548,18 @@ export function createPlayerStatsUi(ctx) {
     if (!panel || !content) return;
 
     content.innerHTML = `
-      <h3>称号一覧</h3>
+      <h3>${tr("称号一覧")}</h3>
 
       ${ctx.getTitleGroups().map(group => `
         <details>
-          <summary>${group.label}</summary>
+          <summary>${tr(group.label)}</summary>
           <div class="title-list-area">
             ${renderTitleButtons(group.titleIds, profile, { clickable: true })}
           </div>
         </details>
       `).join("")}
 
-      <button id="backToTitleCustomizeBtn">称号カスタムに戻る</button>
+      <button id="backToTitleCustomizeBtn">${tr("称号カスタムに戻る")}</button>
     `;
 
     content.querySelectorAll(".title-chip").forEach(btn => {
@@ -567,7 +570,7 @@ export function createPlayerStatsUi(ctx) {
         const unlocked = getUnlockedTitleMap(profile);
         if (!unlocked[titleId]) return;
 
-        ctx.showPopup(ctx.getTitleConditionText(titleId));
+        ctx.showPopup(tr(ctx.getTitleConditionText(titleId)));
       });
     });
 
@@ -618,7 +621,7 @@ const equippedTrophies = profile.equippedTrophies.byUnit[unitId] || [];
               }).join("")}
 
               <button class="trophy-clear-btn" data-unit-id="${unitId}">
-                全部外す
+                ${tr("全部外す")}
               </button>
             </div>
           </details>
@@ -627,12 +630,12 @@ const equippedTrophies = profile.equippedTrophies.byUnit[unitId] || [];
       .join("");
 
     content.innerHTML = `
-      <h3>トロフィーカスタム</h3>
-      <div class="player-stats-line">実際にその機体で撃破したボスのトロフィーだけ装備できます</div>
+      <h3>${tr("トロフィーカスタム")}</h3>
+      <div class="player-stats-line">${tr("実際にその機体で撃破したボスのトロフィーだけ装備できます")}</div>
 
-      ${unitSections || `<div class="player-stats-line">装備可能なボストロフィーがありません</div>`}
+      ${unitSections || `<div class="player-stats-line">${tr("装備可能なボストロフィーがありません")}</div>`}
 
-      <button id="backToTitleCustomizeBtn">称号カスタムに戻る</button>
+      <button id="backToTitleCustomizeBtn">${tr("称号カスタムに戻る")}</button>
     `;
 
     content.querySelectorAll(".trophy-toggle-btn").forEach(btn => {
@@ -644,7 +647,7 @@ const equippedTrophies = profile.equippedTrophies.byUnit[unitId] || [];
 
         const unlockedTrophies = getUnlockedBossTrophiesForUnit(profile, unitId);
         if (!unlockedTrophies.includes(trophyId)) {
-          ctx.showPopup("この機体ではまだ装備できないトロフィーです");
+          ctx.showPopup(tr("この機体ではまだ装備できないトロフィーです"));
           return;
         }
 
@@ -703,38 +706,38 @@ profile.equippedTrophies.byUnit[unitId] = [];
         <td>${profile.role}</td>
         <td>${profile.registeredAt}</td>
         <td>${profile.usedTotal}</td>
-        <td>${profile.favoriteUnitId || "-"}</td>
+        <td>${profile.favoriteUnitId ? getDisplayNameById(profile.favoriteUnitId) : "-"}</td>
         <td>${profile.comment || ""}</td>
       </tr>
     `).join("");
 
     content.innerHTML = `
-      <h3>アカウントリスト</h3>
-      <div class="player-stats-line">登録数：${result.list.length}</div>
+      <h3>${tr("アカウントリスト")}</h3>
+      <div class="player-stats-line">${tr("登録数")}：${result.list.length}</div>
       <table class="account-list-table">
         <thead>
           <tr>
             <th>ID</th>
-            <th>名前</th>
-            <th>権限</th>
-            <th>登録日</th>
-            <th>使用回数</th>
-            <th>お気に入り</th>
-            <th>コメント</th>
+            <th>${tr("名前")}</th>
+            <th>${tr("権限")}</th>
+            <th>${tr("登録日")}</th>
+            <th>${tr("使用回数")}</th>
+            <th>${tr("お気に入り")}</th>
+            <th>${tr("コメント")}</th>
           </tr>
         </thead>
         <tbody>
-          ${rows || `<tr><td colspan="7">登録アカウントなし</td></tr>`}
+          ${rows || `<tr><td colspan="7">${tr("登録アカウントなし")}</td></tr>`}
         </tbody>
       </table>
-      <button id="openFeedbackViewerBtn">意見・要望一覧</button>
-      <button id="backToStatsFromAccountListBtn">戦績に戻る</button>
+      <button id="openFeedbackViewerBtn">${tr("意見・要望一覧")}</button>
+      <button id="backToStatsFromAccountListBtn">${tr("戦績に戻る")}</button>
     `;
 
     document.getElementById("openFeedbackViewerBtn")
       ?.addEventListener("click", async () => {
         if (!ctx.renderFeedbackViewer) {
-          ctx.showPopup("renderFeedbackViewer が渡されていません");
+          ctx.showPopup(tr("renderFeedbackViewer が渡されていません"));
           return;
         }
 
@@ -742,7 +745,7 @@ profile.equippedTrophies.byUnit[unitId] = [];
           await ctx.renderFeedbackViewer();
         } catch (error) {
           console.error(error);
-          ctx.showPopup(`意見・要望一覧の表示に失敗しました：${error.message}`);
+          ctx.showPopup(`${tr("意見・要望一覧の表示に失敗しました：")}${error.message}`);
         }
       });
 

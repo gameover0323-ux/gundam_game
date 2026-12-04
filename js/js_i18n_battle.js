@@ -1,3 +1,4 @@
+import { statsTextVi } from "./js_i18n_stats.js";
 import { finalUnitVi, finalNameVi } from "./js_i18n_units_final.js";
 import { advancedUnitVi, advancedNameVi } from "./js_i18n_units_advanced.js";
 import { packUnitVi, packNameVi } from "./js_i18n_units_packs.js";
@@ -846,6 +847,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const statsText = statsTextVi(s);
+  if (statsText !== null) return statsText;
   const final = finalUnitVi(value, tr);
   if (final !== null) return final;
   const advanced = advancedUnitVi(value, tr);

@@ -1,3 +1,4 @@
+import { tr } from "./js_i18n_battle.js";
 import { saveCurrentPlayerProfile } from "./js_player_profile.js";
 
 const TERM_DICTIONARY_ENABLED_KEY = "gbs_term_dictionary_enabled";
@@ -94,6 +95,8 @@ export function createPlayerAccountUi(ctx) {
     return btn;
   }
 
+  document.addEventListener("gbs-display-language-change", updatePlayerCardUi);
+
   function updatePlayerCardUi() {
     const summary = document.getElementById("playerCardSummary");
     const loginBtn = document.getElementById("playerLoginBtn");
@@ -106,7 +109,7 @@ export function createPlayerAccountUi(ctx) {
     const profile = ctx.getPlayerProfile();
 
     if (!profile) {
-      summary.innerHTML = "ゲスト参戦中<br>戦績は保存されません";
+      summary.innerHTML = `${tr("ゲスト参戦中")}<br>${tr("戦績は保存されません")}`;
       loginBtn.style.display = "";
       registerBtn.style.display = "";
       logoutBtn.style.display = "none";
@@ -129,22 +132,22 @@ export function createPlayerAccountUi(ctx) {
       ? profile.equippedTitles
           .map(id => `[${ctx.getTitleName(id)}]`)
           .join("")
-      : "称号なし";
+      : tr("称号なし");
 
     const favoriteUnitText = getFavoriteUnitIds(profile)
-      .map(unitId => `${ctx.getUnitNameById(unitId)}${getUnitTrophyText(profile, unitId)}`)
-      .join("<br>") || "未設定";
+      .map(unitId => `${tr(ctx.getUnitNameById(unitId))}${getUnitTrophyText(profile, unitId)}`)
+      .join("<br>") || tr("未設定");
 
-    const commentHtml = formatPlayerComment(profile.comment) || "未設定";
+    const commentHtml = formatPlayerComment(profile.comment) || tr("未設定");
 
     summary.innerHTML = `
 ID：${profile.id}<br>
-名前：${profile.name}<br>
-登録日：${profile.registeredAt}<br>
-権限：${profile.role}<br>
-一言：<br>${commentHtml}<br>
-お気に入り機体：<br>${favoriteUnitText}<br>
-称号：${titleText}
+${tr("名前")}：${profile.name}<br>
+${tr("登録日")}：${profile.registeredAt}<br>
+${tr("権限")}：${profile.role}<br>
+${tr("一言")}：<br>${commentHtml}<br>
+${tr("お気に入り機体")}：<br>${favoriteUnitText}<br>
+${tr("称号")}：${titleText}
 `;
 
     loginBtn.style.display = "none";

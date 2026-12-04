@@ -13,8 +13,10 @@ import {
   endAt,
   limitToLast,
   push,
-  runTransaction
+  runTransaction,
+  onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { isLiveRandomMatchTicket } from "./js_random_match_presence.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAycT0fkOYGT59qutLaBjxOTq9ZILNDTL4",
   authDomain: "online-gvs.firebaseapp.com",
@@ -267,8 +269,39 @@ export function getRandomMatchSessionRef(sessionId) {
   return ref(db, `randomMatch/sessions/${sessionId}`);
 }
 
-export function writeRandomMatchWaiting(ticketId, data) {
-  return set(getRandomMatchWaitingRef(ticketId), data);
+export async function writeRandomMatchWaiting(ticketId, data) {
+  const ticketRef = getRandomMatchWaitingRef(ticketId);
+  await onDisconnect(ticketRef).remove();
+  return set(ticketRef, data);
+}
+export async function readRandomMatchTicket(ticketId) {
+  return (await get(getRandomMatchWaitingRef(ticketId))).val();
+}
+export async function refreshRandomMatchWaiting(ticketId) {
+  const result = await runTransaction(getRandomMatchWaitingRef(ticketId), current => {
+    // Firebase may invoke the transaction first with an empty local cache.
+    // Returning null allows the server to retry with its current value.
+    if (current == null) return null;
+    if (current.presenceVersion !== 1 || current.status !== "waiting") return;
+    return { ...current, updatedAt: Date.now() };
+  }, { applyLocally: false });
+  return result.committed && result.snapshot.val()?.status === "waiting";
+}
+export async function claimRandomMatchWaiting(ticketId, sessionId) {
+  const result = await runTransaction(getRandomMatchWaitingRef(ticketId), current => {
+    if (current == null) return null;
+    if (!isLiveRandomMatchTicket(current)) return;
+    return { ...current, status: "matched", sessionId, updatedAt: Date.now() };
+  }, { applyLocally: false });
+  const matched = result.snapshot.val();
+  return result.committed && matched?.status === "matched" && matched.sessionId === sessionId;
+}
+export function clearRandomMatchAnnouncement(ticketId) {
+  return runTransaction(getRandomMatchAnnouncementRef(), current => {
+    if (current == null) return null;
+    if (current.id !== ticketId) return;
+    return null;
+  }, { applyLocally: false });
 }
 
 export function updateRandomMatchWaiting(ticketId, patch) {

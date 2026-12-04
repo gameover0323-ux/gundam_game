@@ -1,3 +1,5 @@
+import { createRandomMatchInviteWatcher, isLiveRandomMatchTicket, WAITING_HEARTBEAT_MS } from "./js_random_match_presence.js";
+import { tr } from "./js_i18n_battle.js";
 export function createRandomMatchController(ctx) {
   const randomMatchState = {
     enabled: false,
@@ -10,8 +12,10 @@ export function createRandomMatchController(ctx) {
   };
 
   let randomMatchAnnouncementUnsubscribe = null;
-  let lastSeenRandomMatchAnnouncementId = "";
   let randomMatchInviteShowing = false;
+  let heartbeat = null;
+  let searchGeneration = 0;
+  let rerollTimer = null;
 
   function getRandomMatchState() {
     return randomMatchState;
@@ -48,12 +52,10 @@ function canReceiveRandomMatchAnnouncement(data) {
   if (!profile) return false;
   if (!data || !data.id) return false;
 
-  // ←ここ追加
-  if (data.status && data.status !== "recruiting") return false;
+  if (data.status !== "recruiting") return false;
 
   if (data.profileId && data.profileId === profile.id) return false;
-  if (data.id === lastSeenRandomMatchAnnouncementId) return false;
-  if (randomMatchInviteShowing) return false;
+  if (randomMatchInviteShowing && document.getElementById("acceptRandomMatchInviteBtn")) return false;
   if (ctx.isOnlineEnabled() || randomMatchState.enabled) return false;
 
   const scene = getCurrentRandomMatchNotifyScene();
@@ -63,51 +65,67 @@ function canReceiveRandomMatchAnnouncement(data) {
   return settings[scene] === true;
 }
   
+  const inviteWatcher = createRandomMatchInviteWatcher({
+    getProfileId: () => ctx.getPlayerProfile()?.id,
+    canReceive: canReceiveRandomMatchAnnouncement,
+    listenTicket: ctx.listenRandomMatchWaiting,
+    readTicket: ctx.readRandomMatchTicket,
+    show: showRandomMatchInvitePopup,
+    dismiss: dismissRandomMatchInvite
+  });
+
   function listenRandomMatchAnnouncementsOnceReady() {
     if (randomMatchAnnouncementUnsubscribe) return;
+    randomMatchAnnouncementUnsubscribe = ctx.listenRandomMatchAnnouncement(data => inviteWatcher.watch(data));
+  }
 
-    randomMatchAnnouncementUnsubscribe = ctx.listenRandomMatchAnnouncement(data => {
-      if (!canReceiveRandomMatchAnnouncement(data)) return;
-
-      lastSeenRandomMatchAnnouncementId = data.id;
-      showRandomMatchInvitePopup(data);
-    });
+  function dismissRandomMatchInvite(id) {
+    const popup = document.getElementById("popup");
+    if (popup?.dataset.randomMatchInviteId !== id) return;
+    delete popup.dataset.randomMatchInviteId;
+    randomMatchInviteShowing = false;
+    if (!document.getElementById("acceptRandomMatchInviteBtn")) return;
+    popup.style.display = "none";
+    popup.innerHTML = "";
   }
 
   function showRandomMatchInvitePopup(data) {
     const popup = document.getElementById("popup");
-    if (!popup) return;
+    if (!popup) return false;
 
     randomMatchInviteShowing = true;
+    popup.dataset.randomMatchInviteId = data.id;
 
     popup.innerHTML = `
       <div style="font-weight:bold; margin-bottom:8px;">
-        誰かがランダムマッチを募集しました。
+        ${tr("誰かがランダムマッチを募集しました。")}
       </div>
       <div style="margin-bottom:10px;">
-        今すぐ駆けつけますか？
+        ${tr("今すぐ駆けつけますか？")}
       </div>
       <div style="font-size:12px; opacity:0.8; margin-bottom:10px;">
-        募集者：${data.profileName || "プレイヤー"}
+        ${tr("募集者：")}<span id="randomMatchRecruiterName"></span>
       </div>
-      <button id="acceptRandomMatchInviteBtn">はい</button>
-      <button id="declineRandomMatchInviteBtn">いいえ</button>
+      <button id="acceptRandomMatchInviteBtn">${tr("はい")}</button>
+      <button id="declineRandomMatchInviteBtn">${tr("いいえ")}</button>
     `;
 
     popup.style.display = "block";
-
-    document.getElementById("acceptRandomMatchInviteBtn")?.addEventListener("click", () => {
-      randomMatchInviteShowing = false;
-      popup.style.display = "none";
-      popup.innerHTML = "";
+    const recruiter = document.getElementById("randomMatchRecruiterName");
+    if (recruiter) recruiter.textContent = data.profileName || tr("プレイヤー");
+    document.getElementById("acceptRandomMatchInviteBtn")?.addEventListener("click", async () => {
+      const button = document.getElementById("acceptRandomMatchInviteBtn");
+      if (button?.disabled) return;
+      if (button) button.disabled = true;
+      const valid = await inviteWatcher.confirm(data);
+      if (popup.dataset.randomMatchInviteId !== data.id) return;
+      dismissRandomMatchInvite(data.id);
+      if (!valid) { ctx.showPopup(tr("募集は終了しました")); return; }
+      if (ctx.isOnlineEnabled() || randomMatchState.enabled || !ctx.getPlayerProfile()) return;
       jumpToRandomMatchFromAnnouncement();
     });
-
-    document.getElementById("declineRandomMatchInviteBtn")?.addEventListener("click", () => {
-      randomMatchInviteShowing = false;
-      popup.style.display = "none";
-      popup.innerHTML = "";
-    });
+    document.getElementById("declineRandomMatchInviteBtn")?.addEventListener("click", () => dismissRandomMatchInvite(data.id));
+    return true;
   }
 
   function jumpToRandomMatchFromAnnouncement() {
@@ -118,7 +136,7 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     const onlineRoomStatus = ctx.getOnlineRoomStatus();
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = "ランダムマッチへ駆けつけています…";
+      onlineRoomStatus.textContent = tr("ランダムマッチへ駆けつけています…");
     }
 
     ensureRandomMatchUi();
@@ -150,8 +168,20 @@ function canReceiveRandomMatchAnnouncement(data) {
     randomMatchState.sessionUnsubscribe = null;
   }
 
+  function stopRecruiting(ticketId) {
+    clearInterval(heartbeat);
+    heartbeat = null;
+    if (!ticketId) return;
+    ctx.removeRandomMatchWaiting(ticketId).catch(console.warn);
+    ctx.clearRandomMatchAnnouncement(ticketId).catch(console.warn);
+  }
+
   function resetRandomMatchState() {
+    searchGeneration++;
+    clearTimeout(rerollTimer);
+    rerollTimer = null;
     cleanupRandomMatchListeners();
+    stopRecruiting(randomMatchState.ticketId);
 
     randomMatchState.enabled = false;
     randomMatchState.ticketId = null;
@@ -175,7 +205,7 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     const btn = document.createElement("button");
     btn.id = "randomMatchBtn";
-    btn.textContent = "ランダムマッチ";
+    btn.textContent = tr("ランダムマッチ");
     btn.style.margin = "8px";
 
     const panel = document.createElement("div");
@@ -209,9 +239,9 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     panel.style.display = "";
     panel.innerHTML = `
-      <h3>ランダムマッチ</h3>
-      <div id="randomMatchStatus">マッチング相手を探しています...</div>
-      <button id="randomMatchCancelBtn">キャンセル</button>
+      <h3>${tr("ランダムマッチ")}</h3>
+      <div id="randomMatchStatus">${tr("マッチング相手を探しています...")}</div>
+      <button id="randomMatchCancelBtn">${tr("キャンセル")}</button>
     `;
 
     document.getElementById("randomMatchCancelBtn")?.addEventListener("click", cancelRandomMatch);
@@ -223,7 +253,7 @@ function canReceiveRandomMatchAnnouncement(data) {
       : [];
 
     if (titleIds.length === 0) {
-      return "称号なし";
+      return tr("称号なし");
     }
 
     return titleIds.map(id => `[${ctx.getTitleName(id)}]`).join("");
@@ -251,15 +281,15 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     panel.style.display = "";
     panel.innerHTML = `
-      <h3>ランダムマッチ成立</h3>
+      <h3>${tr("ランダムマッチ成立")}</h3>
 
       <div style="margin-bottom:8px;">
-        <div>あなた</div>
+        <div>${tr("あなた")}</div>
         ${getRandomMatchPlayerLabel(myData)}
       </div>
 
       <div style="margin-bottom:8px;">
-        <div>対戦相手</div>
+        <div>${tr("対戦相手")}</div>
         ${getRandomMatchPlayerLabel(enemyData)}
       </div>
 
@@ -269,17 +299,17 @@ function canReceiveRandomMatchAnnouncement(data) {
       </div>
 
       <div>
-        <input id="randomMatchChatInput" maxlength="50" placeholder="生存確認チャット 50文字まで">
-        <button id="randomMatchChatSendBtn">送信</button>
+        <input id="randomMatchChatInput" maxlength="50" placeholder="${tr("生存確認チャット 50文字まで")}">
+        <button id="randomMatchChatSendBtn">${tr("送信")}</button>
       </div>
 
       <div id="randomMatchReadyStatus" style="margin:8px 0;">
-        ${myReady ? "相手からの返答待ちです" : "準備OKを押してください"}
-        ${enemyReady ? "<br>相手は準備OKです" : ""}
+        ${myReady ? tr("相手からの返答待ちです") : tr("準備OKを押してください")}
+        ${enemyReady ? "<br>" + tr("相手は準備OKです") : ""}
       </div>
 
-      <button id="randomMatchReadyBtn" ${myReady ? "disabled" : ""}>準備OK</button>
-      <button id="randomMatchRerollBtn">再抽選</button>
+      <button id="randomMatchReadyBtn" ${myReady ? "disabled" : ""}>${tr("準備OK")}</button>
+      <button id="randomMatchRerollBtn">${tr("再抽選")}</button>
     `;
 
     document.getElementById("randomMatchChatSendBtn")?.addEventListener("click", sendRandomMatchChat);
@@ -288,17 +318,19 @@ function canReceiveRandomMatchAnnouncement(data) {
   }
 
   async function startRandomMatch() {
+    if (randomMatchState.enabled) return;
+    resetRandomMatchState();
+    const generation = searchGeneration;
+    const isCurrent = () => generation === searchGeneration && randomMatchState.enabled;
+    randomMatchState.enabled = true;
     try {
       await ctx.cleanupOldRandomMatch();
-
-      resetRandomMatchState();
-
-      randomMatchState.enabled = true;
+      if (!isCurrent()) return;
       renderRandomMatchSearching();
 
       const profile = ctx.getPlayerProfile();
       if (!profile) {
-        ctx.showPopup("ランダムマッチはプレイヤー登録・ログイン中のみ利用できます");
+        ctx.showPopup(tr("ランダムマッチはプレイヤー登録・ログイン中のみ利用できます"));
         resetRandomMatchState();
         return;
       }
@@ -307,17 +339,10 @@ function canReceiveRandomMatchAnnouncement(data) {
       const myProfile = getRandomMatchProfileData();
       const now = Date.now();
 
-      await ctx.writeRandomMatchAnnouncement({
-        id: myTicketId,
-        profileId: profile.id,
-        profileName: profile.name || profile.id || "プレイヤー",
-        createdAt: now,
-        updatedAt: now
-      });
-
       randomMatchState.ticketId = myTicketId;
 
       const waitingSnapshot = await ctx.readRandomMatchWaiting();
+      if (!isCurrent()) return;
 
       let opponentTicket = null;
       let opponentTicketId = null;
@@ -329,7 +354,8 @@ function canReceiveRandomMatchAnnouncement(data) {
           const data = childSnap.val();
           if (!data) return;
           if (childSnap.key === myTicketId) return;
-          if (data.status !== "waiting") return;
+          if (!isLiveRandomMatchTicket(data)) return;
+          if (data.profileId === profile.id) return;
 
           opponentTicket = data;
           opponentTicketId = childSnap.key;
@@ -337,29 +363,38 @@ function canReceiveRandomMatchAnnouncement(data) {
       }
 
       if (opponentTicket && opponentTicketId) {
-        await createRandomMatchSessionFromTickets({
+        const matched = await createRandomMatchSessionFromTickets({
           opponentTicketId,
           opponentTicket,
           myTicketId,
-          myProfile
+          myProfile,
+          isCurrent
         });
-        return;
+        if (matched || !isCurrent()) return;
       }
 
       await ctx.writeRandomMatchWaiting(myTicketId, {
         ticketId: myTicketId,
         status: "waiting",
+        presenceVersion: 1,
         sessionId: null,
         createdAt: now,
-        updatedAt: now,
+        updatedAt: Date.now(),
         ...myProfile
       });
+      if (!isCurrent()) { ctx.removeRandomMatchWaiting(myTicketId).catch(console.warn); return; }
 
       randomMatchState.waitingUnsubscribe = ctx.listenRandomMatchWaiting(myTicketId, data => {
-        if (!data) return;
+        if (!isCurrent()) return;
+        if (!data) {
+          resetRandomMatchState();
+          ctx.showPopup(tr("募集は終了しました"));
+          return;
+        }
 
         if (data.status === "matched" && data.sessionId) {
           cleanupRandomMatchListeners();
+          stopRecruiting(myTicketId);
 
           randomMatchState.sessionId = data.sessionId;
           randomMatchState.playerSide = "A";
@@ -367,9 +402,24 @@ function canReceiveRandomMatchAnnouncement(data) {
           listenRandomMatchSessionById(data.sessionId);
         }
       });
+      if (!isCurrent() || randomMatchState.sessionId) return;
+      heartbeat = setInterval(async () => {
+        if (!isCurrent() || randomMatchState.sessionId) return;
+        try { await ctx.refreshRandomMatchWaiting(myTicketId); } catch (error) { console.warn(error); }
+      }, WAITING_HEARTBEAT_MS);
+      await ctx.writeRandomMatchAnnouncement({
+        id: myTicketId,
+        profileId: profile.id,
+        profileName: profile.name || profile.id || "プレイヤー",
+        status: "recruiting",
+        createdAt: now,
+        updatedAt: Date.now()
+      });
+      if (!isCurrent() || randomMatchState.sessionId) await ctx.clearRandomMatchAnnouncement(myTicketId);
     } catch (error) {
       console.error(error);
-      ctx.showPopup(`ランダムマッチ開始エラー：${error.message}`);
+      if (!isCurrent()) return;
+      ctx.showPopup(`${tr("ランダムマッチ開始エラー：")}${error.message}`);
       resetRandomMatchState();
     }
   }
@@ -378,13 +428,11 @@ function canReceiveRandomMatchAnnouncement(data) {
     opponentTicketId,
     opponentTicket,
     myTicketId,
-    myProfile
+    myProfile,
+    isCurrent
   }) {
     const sessionId = ctx.createRoomId() + "_" + Date.now();
     const now = Date.now();
-
-    randomMatchState.sessionId = sessionId;
-    randomMatchState.playerSide = "B";
 
     await ctx.writeRandomMatchSession(sessionId, {
       sessionId,
@@ -419,15 +467,21 @@ function canReceiveRandomMatchAnnouncement(data) {
       }
     });
 
-    await ctx.updateRandomMatchWaiting(opponentTicketId, {
-      status: "matched",
-      sessionId,
-      updatedAt: now
-    });
-
-    await ctx.removeRandomMatchWaiting(myTicketId).catch(() => {});
-
+    if (!isCurrent()) {
+      await ctx.removeRandomMatchSession(sessionId).catch(console.warn);
+      return false;
+    }
+    const claimed = await ctx.claimRandomMatchWaiting(opponentTicketId, sessionId);
+    if (!claimed || !isCurrent()) {
+      await ctx.removeRandomMatchSession(sessionId).catch(console.warn);
+      return false;
+    }
+    randomMatchState.sessionId = sessionId;
+    randomMatchState.playerSide = "B";
+    stopRecruiting(myTicketId);
+    ctx.clearRandomMatchAnnouncement(opponentTicketId).catch(console.warn);
     listenRandomMatchSessionById(sessionId);
+    return true;
   }
 
   function listenRandomMatchSessionById(sessionId) {
@@ -436,7 +490,7 @@ function canReceiveRandomMatchAnnouncement(data) {
     randomMatchState.sessionUnsubscribe = ctx.listenRandomMatchSession(sessionId, sessionData => {
       if (!sessionData) {
         if (randomMatchState.enabled && !randomMatchState.enteringRoom) {
-          ctx.showPopup("マッチングが解除されました");
+          ctx.showPopup(tr("マッチングが解除されました"));
           resetRandomMatchState();
         }
         return;
@@ -449,17 +503,25 @@ function canReceiveRandomMatchAnnouncement(data) {
   function handleRandomMatchSessionUpdate(sessionData) {
     if (!randomMatchState.enabled) return;
 
+    if (sessionData.status === "cancelled") {
+      resetRandomMatchState();
+      ctx.showPopup(tr("マッチングが解除されました"));
+      return;
+    }
+
     if (sessionData.status === "reroll") {
       const rerollBy = sessionData.rerollBy;
       if (rerollBy && rerollBy !== randomMatchState.playerSide) {
-        ctx.showPopup("再抽選が選択されました");
+        ctx.showPopup(tr("再抽選が選択されました"));
       }
 
       const oldSessionId = randomMatchState.sessionId;
 
       resetRandomMatchState();
 
-      setTimeout(() => {
+      const generation = searchGeneration;
+      rerollTimer = setTimeout(() => {
+        if (generation !== searchGeneration) return;
         if (oldSessionId) {
           ctx.removeRandomMatchSession(oldSessionId).catch(() => {});
         }
@@ -517,7 +579,7 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     const status = document.getElementById("randomMatchReadyStatus");
     if (status) {
-      status.textContent = "相手からの返答待ちです";
+      status.textContent = tr("相手からの返答待ちです");
     }
   }
 
@@ -534,7 +596,7 @@ function canReceiveRandomMatchAnnouncement(data) {
       updatedAt: Date.now()
     });
 
-    ctx.showPopup("再抽選します");
+    ctx.showPopup(tr("再抽選します"));
   }
 
   async function cancelRandomMatch() {
@@ -549,7 +611,7 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     if (sessionId) {
       await ctx.updateRandomMatchSession(sessionId, {
-        status: "reroll",
+        status: "cancelled",
         rerollBy: null,
         updatedAt: Date.now()
       }).catch(() => {});

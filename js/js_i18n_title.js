@@ -231,8 +231,15 @@ if (title && jaButton && viButton && notice) {
     }
   }
   const fixedBattleText = [["#select > h2","機体選択"],["#backFromSelectBtn","タイトルに戻る"],["#executeSlotBtn","スロット行動実行"],["#executeUnit1SlotBtn","1単独行動"],["#executeUnit2SlotBtn","2単独行動"],["#simulateSlotBtn","シミュレーション"],["#endTurnBtn","ターン終了"]];
+  fixedBattleText.push(
+    ["#playerStatsPanel > h2", "戦績確認"], ["#closePlayerStatsBtn", "閉じる"],
+    ["#playerStatsBtn", "戦績確認"], [".player-card-panel > h2", "プレイヤーカード"],
+    ["#playerLoginBtn", "ログイン"], ["#playerRegisterBtn", "新規登録"],
+    ["#playerLogoutBtn", "ログアウト"]
+  );
   const apply = (language) => {
     setDisplayLanguage(language);
+    document.dispatchEvent(new Event("gbs-display-language-change"));
     for (const [selector, original] of fixedBattleText) {
       const el = document.querySelector(selector);
       if (el) el.textContent = tr(original);
