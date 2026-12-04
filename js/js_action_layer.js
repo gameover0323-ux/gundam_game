@@ -340,10 +340,10 @@ function consumeSpecialActionCost(ownerPlayer, actor, cost = 1) {
     return afterResult;
   }
 
-  function startSlotAction(ownerPlayer, slotKey, slotOverride = null) {
+  function startSlotAction(ownerPlayer, slotKey, slotOverride = null, ownerUnitKey = null) {
     const enemyPlayer = ctx.getOpponentPlayer(ownerPlayer);
 
-    const actor = ctx.getPlayerState(ownerPlayer);
+    const actor = (ownerUnitKey && ctx.getTeam?.(ownerPlayer)?.[ownerUnitKey]) || ctx.getPlayerState(ownerPlayer);
     const defender = ctx.getCombatTargetState(enemyPlayer);
 
     if (!actor) return false;
@@ -424,6 +424,7 @@ if (defender) {
 
     resolveSlot(slot, {
       ownerPlayer,
+      ownerUnitKey,
       enemyPlayer,
       slotKey,
       slotNumber
@@ -721,7 +722,8 @@ if (defender) {
   function resolveSlot(slot, slotMeta = {}) {
     ctx.setCurrentAttack([]);
 
-    const actor = ctx.getPlayerState(slotMeta.ownerPlayer || ctx.getCurrentPlayer());
+    const ownerPlayer = slotMeta.ownerPlayer || ctx.getCurrentPlayer();
+    const actor = (slotMeta.ownerUnitKey && ctx.getTeam?.(ownerPlayer)?.[slotMeta.ownerUnitKey]) || ctx.getPlayerState(ownerPlayer);
 
     const result = resolveSlotEffect({
       slot,
@@ -771,6 +773,7 @@ if (defender) {
       ctx.setCurrentAttack(applyCriticalToAttacks(actor, attacks, ctx.rollCritical));
       ctx.setCurrentAttackContext({
         ownerPlayer: slotMeta.ownerPlayer,
+        ownerUnitKey: slotMeta.ownerUnitKey || null,
         enemyPlayer: slotMeta.enemyPlayer,
         slotKey: slotMeta.slotKey,
         slotNumber: slotMeta.slotNumber,
@@ -1176,7 +1179,8 @@ if (result.consumeAction) {
       startSlotAction(
         ownerPlayer,
         result.startSlotAction.slotKey,
-        result.startSlotAction.slotData || null
+        result.startSlotAction.slotData || null,
+        choice.effectType === "daisy_follow_up" ? choice.ownerUnitKey || null : null
       );
       return;
     }

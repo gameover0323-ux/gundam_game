@@ -2,7 +2,8 @@ import { createAttack } from "./js_battle_system.js";
 
 import {
   setStateEffect,
-  getStateEffect
+  getStateEffect,
+  clearStateEffect
 } from "./js_unit_runtime.js";
 
 const WEAPON_A = {
@@ -177,6 +178,7 @@ function ensureDaisyState(state) {
   if (typeof state.daisyHealFieldTurns !== "number") {
     state.daisyHealFieldTurns = 0;
   }
+  if (!Array.isArray(state.daisyBurns)) state.daisyBurns = [];
 }
 
 function ammoText(state, weaponId, maxAmmo) {
@@ -328,6 +330,9 @@ export function canUseDaisySpecial(state, specialKey, context = {}) {
   ensureDaisyState(state);
 
   if (specialKey === "special4") {
+    if (context.currentAttack?.length > 0) {
+      return { allowed: false, message: "攻撃解決後に追撃を選択してください" };
+    }
     const ctx = context.currentAttackContext;
 
     if (!ctx) {
@@ -408,6 +413,9 @@ export function executeDaisySpecial(state, specialKey, context = {}) {
   }
 
   if (specialKey === "special4") {
+    if (context.currentAttack?.length > 0) {
+      return { handled: true, message: "攻撃解決後に追撃を選択してください" };
+    }
     const ctx = context.currentAttackContext;
 
     if (!ctx || ![2, 3, 4].includes(ctx.slotNumber)) {
@@ -458,7 +466,12 @@ export function executeDaisySpecial(state, specialKey, context = {}) {
 
 export function onDaisyBeforeSlot(state, slotNumber, context = {}) {
   ensureDaisyState(state);
-  return { redraw: false, message: null };
+  const info = getCurrentWeaponInfoBySlot(state, slotNumber);
+  if (!info) return { redraw: false, message: null };
+  const slot = hasAmmoForWeapon(state, info.id, info.data)
+    ? withAmmoLabel(state, info.id, info.data)
+    : buildReloadSlot(info.group === "throw" ? "投擲武器を全リロード" : "武器攻撃" + info.group + "を全リロード");
+  return { redraw: false, message: null, modifySlot: () => slot };
 }
 
 export function onDaisyAfterSlotResolved(state, slotNumber, context = {}) {
@@ -513,25 +526,9 @@ export function onDaisyAfterSlotResolved(state, slotNumber, context = {}) {
   }
 
   if (slotNumber === 4 && info.id === "incendiary") {
-    const ownerPlayer = context.ownerPlayer;
-    const enemyPlayer = context.enemyPlayer;
-
-    return {
-      redraw: true,
-      message: "焼夷弾：5ターン継続燃焼を予約",
-      reserveActions: [1, 2, 3, 4, 5].map(delay => ({
-        ownerPlayer,
-        enemyPlayer,
-        trigger: "turn_start",
-        delay,
-        type: "attack",
-        label: `焼夷弾 継続ダメージ ${delay}/5`,
-        attacks: createAttack(20, 1, {
-          type: "melee",
-          source: "焼夷弾 継続ダメージ"
-        })
-      }))
-    };
+    // Arm at the owner's turn end; fire once at each next owner turn start.
+    state.daisyBurns.push({ remaining: 5, ready: false });
+    return { redraw: true, message: "焼夷弾：5ターン継続燃焼を予約" };
   }
 
   return { redraw: true, message: null };
@@ -550,6 +547,7 @@ export function onDaisyActionResolved(attacker, defender, context = {}) {
       requestChoice: {
         ownerPlayer: context.ownerPlayer,
         enemyPlayer: context.enemyPlayer,
+        ownerUnitKey: context.ownerUnitKey || null,
         source: "daisy_follow_up",
         choiceType: "confirm",
         effectType: "daisy_follow_up",
@@ -660,11 +658,39 @@ export function onDaisyResolveChoice(state, pendingChoice, selectedValue, contex
   return { handled: false };
 }
 
+export function takeDaisyTurnStartAttacks(state) {
+  if (state?.unitId !== "daisy_ogre_ciel" || state.hp <= 0 || state.isDefeated) return [];
+  ensureDaisyState(state);
+  const attacks = [];
+  for (const burn of state.daisyBurns) {
+    if (!burn.ready || burn.remaining <= 0) continue;
+    const label = `焼夷弾 継続ダメージ ${6 - burn.remaining}/5`;
+    attacks.push(...createAttack(20, 1, { type: "melee", source: "焼夷弾 継続ダメージ", sourceLabel: label }));
+    burn.remaining--;
+    burn.ready = false;
+  }
+  state.daisyBurns = state.daisyBurns.filter(burn => burn.remaining > 0);
+  return attacks;
+}
+
 export function onDaisyTurnEnd(state) {
   ensureDaisyState(state);
 
   state.daisyUsedMagius = false;
+  for (const burn of state.daisyBurns) burn.ready = true;
 
+  const messages = [];
+  // Preserve existing skipNextTick semantics; do not tick other unit effects.
+  for (const [id, label] of [["daisy_chaff", "チャフ"], ["daisy_protection", "プロテクション"]]) {
+    const effect = getStateEffect(state, id);
+    if (!effect) continue;
+    if (effect.skipNextTick) { effect.skipNextTick = false; continue; }
+    effect.turns--;
+    if (effect.turns <= 0) {
+      clearStateEffect(state, id);
+      messages.push(label + "：効果終了");
+    }
+  }
   let message = null;
 
   if (state.daisyHealFieldTurns > 0) {
@@ -673,11 +699,8 @@ export function onDaisyTurnEnd(state) {
     state.daisyHealFieldTurns -= 1;
     message = `ヒールフィールド：${state.hp - before}回復`;
   }
-
-  return {
-    redraw: true,
-    message
-  };
+  if (message) messages.push(message);
+  return { redraw: true, message: messages.join("\n") || null };
 }
 
 export function modifyDaisyEvadeAttempt(defender, attacker, attack, context = {}) {
@@ -688,20 +711,7 @@ export function modifyDaisyEvadeAttempt(defender, attacker, attack, context = {}
   }
 
   if (attack?.cannotEvade) {
-    if (defender.evade <= 0) {
-      return {
-        handled: true,
-        ok: false,
-        message: "必中攻撃：回避が足りません"
-      };
-    }
-
-    return {
-      handled: true,
-      ok: true,
-      consumeEvade: 1,
-      message: "必中攻撃を回避"
-    };
+    return { handled: false };
   }
 
   return {

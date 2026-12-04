@@ -1,3 +1,4 @@
+import { startDaisyTurnStartAttacks } from "./js_daisy_turn_start.js";
 import { isCalibarnStormSideStopped } from "./js_calibarn_data_storm.js";
 import { executeUnitExtraWeaponResult, rollCritical } from "./js_unit_runtime.js";
 import { applyCriticalToAttacks } from "./js_battle_system.js";
@@ -340,6 +341,10 @@ export function create2v2Actions(ctx) {
     if (!options.suppressOnlinePublish && ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
+    if (startDaisyTurnStartAttacks(ctx)) {
+      if (!options.suppressOnlinePublish) ctx.onOnline2v2SlotAction?.(currentPlayer, "team", null, {});
+      return;
+    }
     if (isCalibarnStormSideStopped(ctx, currentPlayer)) { ctx.showPopup("データストーム：行動停止中"); return; }
     const team = ctx.getTeam(currentPlayer);
     if (!team) return;
@@ -447,6 +452,10 @@ export function create2v2Actions(ctx) {
     if (!options.suppressOnlinePublish && ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
 
     const currentPlayer = ctx.getCurrentPlayer();
+    if (startDaisyTurnStartAttacks(ctx)) {
+      if (!options.suppressOnlinePublish) ctx.onOnline2v2SlotAction?.(currentPlayer, unitKey, unitKey, {});
+      return;
+    }
     const team = ctx.getTeam(currentPlayer);
     if (!team) return;
 

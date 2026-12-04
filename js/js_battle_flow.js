@@ -1,3 +1,4 @@
+import { startDaisyTurnStartAttacks } from "./js_daisy_turn_start.js";
 import { tr } from "./js_i18n_battle.js";
 import { isCalibarnStormSideStopped, suppressCalibarnStormActions, tickCalibarnStormSide, applyCalibarnWitchHalfHp } from "./js_calibarn_data_storm.js";
 import { runCpuCalibarnTurnStart } from "./js_unit_rules_cpu_calibarn.js";
@@ -191,6 +192,10 @@ function setupCpu2v2TurnStart() {
     }
 
     if (ctx.getCurrentAttack?.().length > 0) { ctx.renderAttackChoices(); return; }
+    if (startDaisyTurnStartAttacks(ctx)) {
+      ctx.onSlotActionResolved?.(ctx.getCurrentPlayer(), null);
+      return;
+    }
     const attacker = ctx.getPlayerState(ctx.getCurrentPlayer());
     if (!attacker) return;
     if (isCalibarnStormSideStopped(ctx, ctx.getCurrentPlayer())) {
@@ -331,6 +336,7 @@ function setupCpu2v2TurnStart() {
       return;
     }
 
+    if (startDaisyTurnStartAttacks(ctx)) return;
     const actorPlayer = ctx.getCurrentPlayer();
     const enemyPlayer = ctx.getOpponentPlayer(actorPlayer);
     const actor = ctx.getPlayerState(actorPlayer);
@@ -495,6 +501,8 @@ if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
       ctx.handleChoiceRequest(turnEndResult.requestChoice);
       return;
     }
+
+    if (startDaisyTurnStartAttacks(ctx)) return;
 
     if (ctx.isChallengeMode && ctx.isChallengeMode() && ctx.getCurrentPlayer() === "B" && !isCalibarnStormSideStopped(ctx, "B")) {
       if (ctx.isTeamBattleMode && ctx.isTeamBattleMode() && ctx.executeTeamSlot) {
