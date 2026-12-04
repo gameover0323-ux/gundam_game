@@ -1,3 +1,5 @@
+import { formatDisplayTitles } from "./js_i18n_titles.js";
+import { tr } from "./js_i18n_battle.js";
 export function createOnlineBattleUi(ctx) {
   function isSpectator() {
     return ctx.isOnlineSpectator && ctx.isOnlineSpectator();
@@ -175,6 +177,22 @@ export function createOnlineBattleUi(ctx) {
     if (input) input.value = "";
   }
 
+  function renderOnlinePlayerInfo(info, playerData) {
+    if (!info) return;
+    const name = document.createElement("div");
+    name.textContent = playerData.profileName || tr("ゲスト");
+    info.replaceChildren(name);
+    if (Array.isArray(playerData.equippedTitles) && playerData.equippedTitles.length) {
+      const titles = document.createElement("div");
+      titles.style.fontSize = "10px";
+      titles.style.lineHeight = "1.2";
+      titles.style.maxHeight = "3.6em";
+      titles.style.overflowY = "auto";
+      titles.textContent = formatDisplayTitles(playerData.equippedTitles);
+      info.appendChild(titles);
+    }
+  }
+
   function renderOnlineExtraUi(roomData) {
     ensureOnlineBattleExtraUi();
     ensureOnlineBattleRoomIdHeader();
@@ -210,13 +228,8 @@ export function createOnlineBattleUi(ctx) {
     const infoA = document.getElementById("onlinePlayerInfoA");
     const infoB = document.getElementById("onlinePlayerInfoB");
 
-    if (infoA) {
-      infoA.innerHTML = `<div>${playerA.profileName || "ゲスト"}</div>`;
-    }
-
-    if (infoB) {
-      infoB.innerHTML = `<div>${playerB.profileName || "ゲスト"}</div>`;
-    }
+    renderOnlinePlayerInfo(infoA, playerA);
+    renderOnlinePlayerInfo(infoB, playerB);
 
     const chatADiv = document.getElementById("onlineChatA");
     const chatBDiv = document.getElementById("onlineChatB");

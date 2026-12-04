@@ -1,5 +1,22 @@
 import { tr, getDisplayLanguage } from "./js_i18n_battle.js";
 export function createPlayerStatsUi(ctx) {
+  function refreshVisibleTitleLabels() {
+    const content = document.getElementById("playerStatsContent");
+    if (!content) return;
+    for (const button of content.querySelectorAll(".title-chip[data-title-id]")) {
+      const id = button.dataset.titleId;
+      if (!id || !ctx.getPlayerProfile()?.titles?.unlocked?.[id]) continue;
+      button.textContent = "[" + ctx.getTitleName(id) + "]" + (button.classList.contains("equipped-title") ? " ✕" : "");
+    }
+    for (const button of content.querySelectorAll(".encountered-player-btn[data-profile-id]")) {
+      const label = button.querySelector(".encountered-title-label");
+      if (!label) continue;
+      const ids = ctx.getPlayerProfile()?.encounteredPlayers?.[button.dataset.profileId]?.equippedTitles;
+      label.textContent = Array.isArray(ids) && ids.length ? ids.map(id => "[" + ctx.getTitleName(id) + "]").join("") : tr("称号なし");
+    }
+  }
+  document.addEventListener("gbs-display-language-change", refreshVisibleTitleLabels);
+
   function formatWinLose(record) {
     const win = record?.win || 0;
     const lose = record?.lose || 0;
@@ -129,7 +146,7 @@ export function createPlayerStatsUi(ctx) {
 
         return `
           <button class="encountered-player-btn" data-profile-id="${profileId}">
-            ${titles}<br>
+            <span class="encountered-title-label">${titles}</span><br>
             ${data.profileName || profileId}<br>
             ${tr("対戦回数")}：${data.count || 1}
           </button>

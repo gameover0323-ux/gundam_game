@@ -1,3 +1,4 @@
+import { getDisplayTitleName, formatDisplayTitles } from "./js_i18n_titles.js";
 import { createOnlineActionCommit } from "./js_online_action_commit.js";
 import { createBattleDisplayCapture } from "./js_online_battle_result_sync.js";
 /*
@@ -33,7 +34,6 @@ import { createRandomMatchController } from "./js_random_match_controller.js";
 import { createPlayerStatsUi } from "./js_player_stats_ui.js";
 import {
   TITLE_DEFINITIONS,
-  TITLE_NAME_MAP,
   UNLOCKABLE_UNIT_MAP,
   TITLE_GROUPS,
   BOSS_TROPHY_RULES,
@@ -275,7 +275,7 @@ function canUseDebugUnit() {
 }
 
 function getTitleName(titleId) {
-  return TITLE_NAME_MAP[titleId] || titleId;
+  return getDisplayTitleName(titleId);
 }
 function renderAccountListPanel() {
   return playerStatsUi.renderAccountListPanel();
@@ -1205,15 +1205,7 @@ function abortCurrentBattleWithoutRecordForRandomMatch() {
   return resetController.abortCurrentBattleWithoutRecordForRandomMatch();
 }
 function getOnlineTitleText(playerData) {
-  const titleIds = Array.isArray(playerData?.equippedTitles)
-    ? playerData.equippedTitles
-    : [];
-
-  if (titleIds.length === 0) {
-    return "称号なし";
-  }
-
-  return titleIds.map(id => `[${getTitleName(id)}]`).join("");
+  return formatDisplayTitles(playerData?.equippedTitles);
 }
 
 function canOperateOnlinePlayer() {
