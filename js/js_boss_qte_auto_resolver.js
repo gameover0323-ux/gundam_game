@@ -1,6 +1,7 @@
 import { getTeamAttackGroup, getLiveAttackUnit, recordTeamAttackOutcome } from "./js_2on2_attack_context.js";
 
 export function createBossQteAutoResolver(ctx) {
+  let resolvingInterrupt = false;
   function shouldCpuUseEvade(defender) {
     if (!defender) return false;
     if (defender.evade <= 0) return false;
@@ -29,6 +30,7 @@ export function createBossQteAutoResolver(ctx) {
 
   function autoResolveBossQteIfNeeded() {
     if (!ctx.isChallengeMode()) return false;
+    if (resolvingInterrupt) return true;
 
     const context = ctx.getCurrentAttackContext();
     if (!context) return false;
@@ -38,6 +40,38 @@ export function createBossQteAutoResolver(ctx) {
 
     const currentAttack = ctx.getCurrentAttack();
     if (!currentAttack || currentAttack.length === 0) return false;
+
+    // 割込時は通常QTEの回避スキル・攻撃元指定・勝敗保留を共用する。
+    if (context.interruptAttack) {
+      resolvingInterrupt = true;
+      try {
+        const attack = currentAttack[0];
+        const defender = context.targetUnitKey
+          ? ctx.getTeam("B")?.[context.targetUnitKey]
+          : ctx.getCombatTargetState("B");
+        // 必中であっても固有回避スキルに判定させる。
+        if (attack.cannotEvade || shouldCpuUseEvade(defender)) {
+          ctx.attackEvadeAttack(0);
+        }
+        if (ctx.getCurrentAttackContext() === context && ctx.getCurrentAttack()[0] === attack) {
+          ctx.attackTakeHit(0);
+        }
+      } finally {
+        resolvingInterrupt = false;
+      }
+      if (ctx.getCurrentAttack().length > 0) {
+        // 中断中の描画要求は再帰防止のため抑止したので、CPUの結果を復帰時にも表示する。
+        if (ctx.getCurrentAttackContext() !== context) {
+          const label = context.slotLabel || "割込攻撃";
+          const result = context.hitCount > 0
+            ? label + "：" + Number(context.damageDealt || 0) + "ダメージ"
+            : context.evadeCount > 0 ? label + "：回避された" : label + "：攻撃無効";
+          ctx.appendBattleNotice(result);
+        }
+        ctx.renderAttackChoices();
+      }
+      return true;
+    }
 
     const attackerPlayer = "A";
     const defenderPlayer = "B";
@@ -176,6 +210,7 @@ export function createBossQteAutoResolver(ctx) {
         defender.isDefeated = false;
       }
 
+      defender.lastDamageTaken = finalDamage;
       totalDamage += finalDamage;
       hitCount++;
       recordTeamAttackOutcome(ctx, attack, "hit", defender, finalDamage);
@@ -203,6 +238,11 @@ export function createBossQteAutoResolver(ctx) {
 
       if (damagedResult.message) {
         ctx.appendBattleNotice(damagedResult.message);
+      }
+      if (damagedResult.interruptAttack) {
+        context.hitCount += hitCount;
+        if (ctx.startInterruptAttack(damagedResult.interruptAttack, defenderPlayer, attackerPlayer, defender, attacker)) return true;
+        context.hitCount -= hitCount;
       }
     }
 
