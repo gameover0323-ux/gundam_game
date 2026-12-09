@@ -571,7 +571,9 @@ export function createAttackResolution(ctx) {
       return;
     }
 
-    const focusKey = defenderTeam.focusUnitKey || "unit1";
+    const focusKey = ctxAtk?.interruptAttack && ctxAtk.targetUnitKey
+      ? ctxAtk.targetUnitKey
+      : defenderTeam.focusUnitKey || "unit1";
     const supportKey = focusKey === "unit1" ? "unit2" : "unit1";
     const supportUnit = defenderTeam[supportKey];
 
@@ -647,7 +649,10 @@ export function createAttackResolution(ctx) {
 
     currentAttack.splice(index, 1);
 
-    if (ctxAtk) ctxAtk.hitCount++;
+    if (ctxAtk) {
+      ctxAtk.hitCount++;
+      if (ctxAtk.interruptAttack) ctxAtk.damageDealt = Number(ctxAtk.damageDealt || 0) + finalDamage;
+    }
     recordTeamAttackOutcome(ctx, attack, "hit", supportUnit, finalDamage);
     if (ctxAtk && !getTeamAttackGroup(ctx, attack)) ctxAtk.lastHitTargetUnitKey = supportKey;
 
