@@ -495,6 +495,7 @@ export function executeBarbatosSpecial(state, specialKey, context = {}) {
 
 export function onBarbatosBeforeSlot(state, rolledSlotNumber, context = {}) {
   ensureBarbatosState(state);
+  if (state.unitId === "barbatos") state.barbatosLastComboAttack = null;
 
   if (state.barbatosSkipNextTurn) {
     if (state.barbatosAlayaCostResolving && context.isForcedSlotAction) {
@@ -733,6 +734,12 @@ export function modifyBarbatosTakenDamage(defender, attacker, attack, damage, co
     }
   }
 
+  // プレイアブル版は一度発動すると敵ターン終了まで継続する。
+  if (defender.unitId === "barbatos" && defender.formId === "form6" &&
+      defender.barbatosExtraArmorActive && !isIgnoreReduction(attack)) {
+    return { damage: 0, cancelled: true, message: "ナノラミネート追加装甲：攻撃ターン無効継続" };
+  }
+
   if (defender.formId === "form6" && defender.barbatosExtraArmorCount > 0 && !isIgnoreReduction(attack)) {
     defender.barbatosExtraArmorCount -= 1;
     defender.barbatosExtraArmorActive = true;
@@ -771,6 +778,7 @@ export function onBarbatosTurnEnd(state) {
   state.barbatosIaidoNegateContextId = "";
   state.barbatosExtraArmorActive = false;
   state.barbatosComboCountThisTurn = 0;
+  if (state.unitId === "barbatos") state.barbatosLastComboAttack = null;
 
   return { redraw: false, message: null };
 }
