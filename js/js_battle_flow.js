@@ -347,6 +347,18 @@ function setupCpu2v2TurnStart() {
     actor.shieldActive = false;
     enemyState.shieldActive = false;
 
+    // 離脱解除は発動した敵ターンの終了まで。分散時も非選択機を含めて解除。
+    const escapeUnits = [actor, enemyState];
+    if (ctx.isTeamBattleMode?.()) {
+      for (const player of [actorPlayer, enemyPlayer]) {
+        const team = ctx.getTeam?.(player);
+        if (team) escapeUnits.push(team.unit1, team.unit2);
+      }
+    }
+    for (const unit of escapeUnits) {
+      if (unit?.exiaAvalancheEscapeActive) unit.exiaAvalancheEscapeActive = false;
+    }
+
 let turnEndResult = { redraw: false, message: null, requestChoice: null };
 
 if (ctx.isTeamBattleMode && ctx.isTeamBattleMode()) {
