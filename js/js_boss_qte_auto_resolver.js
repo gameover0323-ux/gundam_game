@@ -212,6 +212,9 @@ export function createBossQteAutoResolver(ctx) {
 
       defender.lastDamageTaken = finalDamage;
       totalDamage += finalDamage;
+      if (["exia", "cpu_exia"].includes(attacker.unitId)) {
+        attacker.exiaTurnDamageDealt = Number(attacker.exiaTurnDamageDealt || 0) + Math.max(0, finalDamage);
+      }
       hitCount++;
       recordTeamAttackOutcome(ctx, attack, "hit", defender, finalDamage);
 
