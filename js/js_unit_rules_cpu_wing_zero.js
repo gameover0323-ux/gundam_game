@@ -355,28 +355,44 @@ export function getCpuWingZeroExtraWeaponResult(state, context = {}) {
     ? context.twoVtwoAdapter.getEvade(context.enemyPlayer, context.enemyState)
     : Number(context.enemyState?.evade || 0);
 
+  const adapter = getAdapter(context);
+  const ownerPlayer = getOwnerPlayer(context);
+  const enemyPlayer = getEnemyPlayer(context);
+  const ownerTeam = adapter?.getOwnerTeam?.(ownerPlayer);
+  const enemyTeam = adapter?.getOwnerTeam?.(enemyPlayer);
+  const selfHp = ownerTeam?.mode === "unified"
+    ? adapter.getUnifiedHp(ownerTeam)
+    : Number(state.hp || 0);
+  const enemyHp = enemyTeam?.mode === "unified"
+    ? adapter.getUnifiedHp(enemyTeam)
+    : Number(context.enemyState?.hp || 0);
+  const hpCost = Math.max(0, Math.floor(selfHp) - 1);
+  const bonusDamage = Math.floor(hpCost / 2);
+
   if (
     state.formId === "ms" &&
     context.slotNumber === 5 &&
     selfEvade > 0 &&
     enemyEvade <= 0 &&
     context.enemyState &&
-    Number(context.enemyState.hp || 0) < Number(state.hp || 0) / 4 &&
-    Math.random() < 0.5
+    enemyHp > 0 &&
+    enemyHp <= bonusDamage
   ) {
-    const spent = selfEvade;
-    zeroOwnRuleEvade(state, context);
-
-    const bonusDamage = Math.floor(spent / 2);
-
-    if (bonusDamage > 0) {
+    // CPU専用出力解放：従来のHP1残し・回避全消費を維持し、HPコストで威力を計算。
+    const paid = adapter?.consumeHp && ownerPlayer
+      ? adapter.consumeHp(ownerPlayer, state, hpCost)
+      : (state.hp -= hpCost, true);
+    if (paid) {
+      zeroOwnRuleEvade(state, context);
       total.appendAttacks.push(...buildAttack(bonusDamage, 1, {
+        type: "shoot",
         attackType: "shoot",
         beam: true,
-        ignoreReduction: true
+        ignoreReduction: true,
+        source: "バスターライフル・出力解放"
       }));
 
-      total.appendMessages.push(`ウイングゼロ特性：回避${spent}消費、HP1残し追撃 ${bonusDamage}ダメージ`);
+      total.appendMessages.push(`ウイングゼロ特性：HP${hpCost}・回避${selfEvade}消費、HP1残し追撃 ${bonusDamage}ダメージ`);
     }
   }
 
@@ -461,7 +477,14 @@ export function onCpuWingZeroActionResolved(attacker, defender, context = {}) {
     };
   }
 
-  return onWingZeroActionResolved(attacker, defender, context);
+  const result = onWingZeroActionResolved(attacker, defender, context);
+  // 命中補正の再攻撃は getCpuWingZeroExtraWeaponResult で自動判定済み。
+  // プレイヤー版の追撃選択だけを除外し、変形・回復等の結果は維持する。
+  if (result?.requestChoice?.source === "wing_zero_chase") {
+    const { requestChoice, ...automaticResult } = result;
+    return automaticResult;
+  }
+  return result;
 }
 
 export function onCpuWingZeroTurnEnd(state, context = {}) {
