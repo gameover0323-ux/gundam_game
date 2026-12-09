@@ -16,7 +16,19 @@ function ensureUnicornState(state) {
   if (!state) return;
   if (typeof state.unicornResonanceStock !== "number") state.unicornResonanceStock = 0;
   if (typeof state.unicornShieldCount !== "number") state.unicornShieldCount = 3;
+  // プレイアブル版の通常形態とデストロイ形態は別々に3回から開始する。
+  if (state.unitId === "unicorn_gundam" &&
+      typeof state.unicornDestroyShieldCount !== "number") {
+    state.unicornDestroyShieldCount = 3;
+  }
   if (typeof state.unicornWeaponExMode !== "boolean") state.unicornWeaponExMode = false;
+}
+
+// CPU版は従来の残数管理を維持。覚醒中はデストロイ側の残数を保持する。
+function getUnicornShieldKey(state) {
+  return state.unitId === "unicorn_gundam" && state.formId !== "unicorn"
+    ? "unicornDestroyShieldCount"
+    : "unicornShieldCount";
 }
 
 function findResonanceActivation(state, context = {}) {
@@ -171,13 +183,14 @@ function doubleRuleEvadeRedCap(state, context = {}) {
 function enterDestroy(state, turns = 5) {
   ensureUnicornState(state);
 
+  const previousFormId = state.formId;
   const changed = setForm(state, "destroy", {
     preserveHp: true,
     preserveEvade: true
   });
 
-  if (changed) {
-    state.unicornShieldCount += 1;
+  if (changed && (state.unitId !== "unicorn_gundam" || previousFormId !== "destroy")) {
+    state[getUnicornShieldKey(state)] += 1;
   }
 
   setStateEffect(state, "unicorn_ntd", {
@@ -319,8 +332,11 @@ export function getUnicornDerivedState(state) {
 
   const status = [
     `特殊2保持:${state.unicornResonanceStock}`,
-    `シールド:${state.unicornShieldCount}`
+    `シールド:${state[getUnicornShieldKey(state)]}`
   ];
+  if (state.unitId === "unicorn_gundam") {
+    status.push(`通常シールド:${state.unicornShieldCount} / デストロイシールド:${state.unicornDestroyShieldCount}`);
+  }
 
 if (ntd && typeof ntd.turns === "number" && ntd.turns > 0) {
     status.push({
@@ -385,9 +401,10 @@ export function canUseUnicornSpecial(state, specialKey, context = {}) {
   }
 
   if (special.effectType === "unicorn_shield") {
+    const count = state[getUnicornShieldKey(state)];
     return {
-      allowed: state.unicornShieldCount > 0,
-      message: state.unicornShieldCount > 0 ? null : "シールド残数がありません"
+      allowed: count > 0,
+      message: count > 0 ? null : "シールド残数がありません"
     };
   }
 
@@ -445,20 +462,21 @@ export function executeUnicornSpecial(state, specialKey, context = {}) {
   }
 
   if (special.effectType === "unicorn_shield") {
-    if (state.unicornShieldCount <= 0) {
+    const shieldKey = getUnicornShieldKey(state);
+    if (state[shieldKey] <= 0) {
       return {
         handled: true,
         message: "シールド残数がありません"
       };
     }
 
-    state.unicornShieldCount -= 1;
+    state[shieldKey] -= 1;
     state.shieldActive = true;
 
     return {
       handled: true,
       redraw: true,
-      message: `シールド発動。残り${state.unicornShieldCount}`
+      message: `シールド発動。残り${state[shieldKey]}`
     };
   }
 
