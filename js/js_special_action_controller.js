@@ -85,11 +85,15 @@ export function createSpecialActionController(ctx) {
     const scopedContext = scope.currentAttackContext || null;
 
     const timing = special.timing || "self";
+    const activeQte = ctx.getCurrentAttackContext();
+    const isInterrupt = activeQte?.interruptAttack === true;
+    const isQteDefender = isInterrupt ? playerKey === activeQte.enemyPlayer : playerKey !== ctx.getCurrentPlayer();
+    const isQteAttacker = isInterrupt ? playerKey === activeQte.ownerPlayer : playerKey === ctx.getCurrentPlayer();
 
     if (
       special.effectType === "jegan_request_arms" &&
       ctx.getCurrentAttack().length > 0 &&
-      playerKey !== ctx.getCurrentPlayer()
+      isQteDefender
     ) {
       const availability = ctx.executeUnitCanUseSpecial(actor, resolvedSpecialKey, {
         ownerPlayer: playerKey,
@@ -109,9 +113,9 @@ export function createSpecialActionController(ctx) {
     if (timing === "self") {
       timingAllowed = playerKey === ctx.getCurrentPlayer() && ctx.getCurrentAttack().length === 0;
     } else if (timing === "reaction") {
-      timingAllowed = playerKey !== ctx.getCurrentPlayer() && ctx.getCurrentAttack().length > 0;
+      timingAllowed = isQteDefender && ctx.getCurrentAttack().length > 0;
     } else if (timing === "attack") {
-      timingAllowed = playerKey === ctx.getCurrentPlayer() && ctx.getCurrentAttack().length > 0;
+      timingAllowed = isQteAttacker && ctx.getCurrentAttack().length > 0;
     }
 
     if (!timingAllowed) {
