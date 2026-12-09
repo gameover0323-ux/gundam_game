@@ -225,6 +225,7 @@ export function createBossQteAutoResolver(ctx) {
       }
 
       const damagedResult = ctx.executeUnitOnDamaged(defender, attacker, {
+        defenderHpBeforeHit,
         ownerPlayer: defenderPlayer,
         enemyPlayer: attackerPlayer,
         defender,
