@@ -347,7 +347,7 @@ function setupCpu2v2TurnStart() {
     actor.shieldActive = false;
     enemyState.shieldActive = false;
 
-    // 離脱解除は発動した敵ターンの終了まで。分散時も非選択機を含めて解除。
+    // 離脱解除・追加装甲は発動したターンの終了まで。分散時も非選択機を含めて解除。
     const escapeUnits = [actor, enemyState];
     if (ctx.isTeamBattleMode?.()) {
       for (const player of [actorPlayer, enemyPlayer]) {
@@ -357,6 +357,7 @@ function setupCpu2v2TurnStart() {
     }
     for (const unit of escapeUnits) {
       if (unit?.exiaAvalancheEscapeActive) unit.exiaAvalancheEscapeActive = false;
+      if (unit?.unitId === "barbatos") unit.barbatosExtraArmorActive = false;
     }
 
 let turnEndResult = { redraw: false, message: null, requestChoice: null };
