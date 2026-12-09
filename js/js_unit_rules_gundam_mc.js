@@ -212,6 +212,7 @@ export function onGundamMcDamaged(defender, attacker, context = {}) {
       message: null,
       interruptAttack: {
         label: "ラストシューティング",
+        triggerText: `被弾${defender.lastDamageTaken}ダメージ / HP${defender.hp}`,
         attacks: createAttack(150, 1, {
           type: "shoot",
           cannotEvade: true,
