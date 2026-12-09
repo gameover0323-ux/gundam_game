@@ -1,6 +1,13 @@
 import { getTeamAttackGroup, getLiveAttackUnit, recordTeamAttackOutcome, getLiveActionTarget } from "./js_2on2_attack_context.js";
 
+import { createInterruptAttackController } from "./js_interrupt_attack.js";
+
 export function createAttackResolution(ctx) {
+  const interrupts = createInterruptAttackController(ctx, {
+    isTeamBattleMode,
+    isUnitDefeated,
+    finishOriginal: finishCurrentAttackResolution
+  });
   function isTeamBattleMode() {
     const mode = ctx.getBattleMode ? ctx.getBattleMode() : "";
     return (
@@ -56,6 +63,7 @@ export function createAttackResolution(ctx) {
   }
 
   function finishCurrentAttackResolution() {
+    if (interrupts.finish(ctx.getCurrentAttackContext())) return;
     const currentAttackContexts = ctx.getCurrentAttackContexts();
 
     if (isTeamBattleMode() && currentAttackContexts.length > 0) {
@@ -181,9 +189,16 @@ export function createAttackResolution(ctx) {
     ctx.renderAttackLogText("攻撃解決済み");
   }
 
-  function startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk) {
+  function startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk, defender, attacker) {
     if (!hitResult || !Array.isArray(hitResult.appendAttacks) || hitResult.appendAttacks.length === 0) {
       return false;
+    }
+
+    if (ctxAtk?.interruptAttack) {
+      return interrupts.start({
+        label: hitResult.appendSlotLabel || hitResult.appendAttackLabel || "カウンター攻撃",
+        attacks: hitResult.appendAttacks
+      }, defenderPlayer, attackerPlayer, defender, attacker);
     }
 
     ctx.setCurrentAttack(hitResult.appendAttacks);
@@ -250,7 +265,7 @@ export function createAttackResolution(ctx) {
     if (!attack) return;
     const group = getTeamAttackGroup(ctx, attack);
     const attacker = getLiveAttackUnit(ctx, group || ctxAtk, attack);
-    const defender = ctx.getCombatTargetState(defenderPlayer);
+    const defender = ctxAtk?.interruptAttack ? interrupts.getTarget(ctxAtk) : ctx.getCombatTargetState(defenderPlayer);
 
     if (ctxAtk && typeof ctxAtk.enemyEvadeBefore !== "number") {
       ctxAtk.enemyEvadeBefore = Number(defender?.evade || 0);
@@ -308,7 +323,7 @@ export function createAttackResolution(ctx) {
       ctx.appendBattleNotice(hitResult.damageMessage || "攻撃無効");
 
       if (currentAttack.length === 0) {
-        if (startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk)) {
+        if (startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk, defender, attacker)) {
           return;
         }
 
@@ -380,7 +395,7 @@ export function createAttackResolution(ctx) {
       }
     }
 
-    if (startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk)) {
+    if (startCounterAttackFromHitResult(hitResult, defenderPlayer, attackerPlayer, ctxAtk, defender, attacker)) {
       return;
     }
 
@@ -394,6 +409,8 @@ export function createAttackResolution(ctx) {
       attackIndex: index,
       twoVtwoAdapter: ctx.twoVtwoAdapter || null
     }) || {};
+
+    if (interrupts.start(damagedResult.interruptAttack, defenderPlayer, attackerPlayer, defender, attacker)) return;
 
     if (currentAttack.length === 0) {
       if (damagedResult.message) {
@@ -413,7 +430,7 @@ export function createAttackResolution(ctx) {
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
 
-    const defender = ctx.getCombatTargetState(defenderPlayer);
+    const defender = ctxAtk?.interruptAttack ? interrupts.getTarget(ctxAtk) : ctx.getCombatTargetState(defenderPlayer);
     const currentAttack = ctx.getCurrentAttack();
     const attack = currentAttack[index];
     if (!attack) return;
@@ -537,6 +554,11 @@ export function createAttackResolution(ctx) {
     if (!attack) return;
 
     const ctxAtk = ctx.getCurrentAttackContext();
+    if (ctxAtk?.interruptAttack && !ctxAtk.allowSupportDefense) {
+      ctx.appendBattleNotice("この割込攻撃は援護防御できません");
+      ctx.renderAttackChoices();
+      return;
+    }
     const attackerPlayer = ctxAtk?.ownerPlayer || ctx.getCurrentPlayer();
     const defenderPlayer = ctxAtk?.enemyPlayer || ctx.getOpponentPlayer(attackerPlayer);
     const attacker = getLiveAttackUnit(ctx, getTeamAttackGroup(ctx, attack) || ctxAtk, attack);
@@ -656,6 +678,8 @@ export function createAttackResolution(ctx) {
       ctx.appendBattleNotice(damagedResult.message);
     }
 
+    if (interrupts.start(damagedResult.interruptAttack, defenderPlayer, attackerPlayer, supportUnit, attacker)) return;
+
     if (currentAttack.length === 0) {
       finishCurrentAttackResolution();
       return;
@@ -666,6 +690,7 @@ export function createAttackResolution(ctx) {
   }
 
   return {
+    startInterruptAttack: interrupts.start,
     takeHit,
     evadeAttack,
     supportDefenseAttack,
