@@ -579,6 +579,7 @@ export function renderPendingChoiceUI({
 
 export function renderAttackChoicesUI({
   currentAttack,
+  currentAttackContext = null,
   battleNotice,
   currentActionHeader,
   currentActionLabel,
@@ -614,6 +615,33 @@ export function renderAttackChoicesUI({
     attackLog.appendChild(label);
   }
 
+  const interrupt = currentAttackContext?.interruptAttack ? currentAttackContext : null;
+  let attackArea = attackLog;
+  if (interrupt) {
+    const panel = document.createElement("div");
+    panel.style.cssText = "border:1px solid #ffcc00;border-radius:6px;padding:8px;margin-top:6px;";
+    const heading = document.createElement("div");
+    heading.style.cssText = "color:#ffcc00;font-weight:bold;";
+    heading.textContent = "⚡ " + tr("割込攻撃発生！");
+    panel.appendChild(heading);
+    const direction = document.createElement("div");
+    direction.textContent = "PLAYER " + interrupt.ownerPlayer + " → PLAYER " + interrupt.enemyPlayer;
+    panel.appendChild(direction);
+    const units = document.createElement("div");
+    units.style.fontSize = "0.9em";
+    units.textContent = (interrupt.sourceName || "") + " → " + (interrupt.targetName || "");
+    panel.appendChild(units);
+    const weapon = document.createElement("div");
+    weapon.style.fontWeight = "bold";
+    weapon.textContent = tr(interrupt.slotLabel || "割込攻撃");
+    panel.appendChild(weapon);
+    const detail = document.createElement("div");
+    detail.style.cssText = "font-size:0.85em;margin:4px 0;";
+    detail.textContent = "PLAYER " + interrupt.turnOwnerPlayer + " " + tr("のターン") + " / " + tr("元の攻撃を一時中断") + " (" + (interrupt.suspended?.attacks?.length || 0) + ")";
+    panel.appendChild(detail);
+    attackLog.appendChild(panel);
+    attackArea = panel;
+  }
   let lastSourceLabel = null;
 
   currentAttack.forEach((attack, index) => {
@@ -622,7 +650,7 @@ export function renderAttackChoicesUI({
       source.style.marginTop = "6px";
       source.style.fontWeight = "bold";
       source.textContent = tr(attack.sourceLabel);
-      attackLog.appendChild(source);
+      attackArea.appendChild(source);
       lastSourceLabel = attack.sourceLabel;
     }
 
@@ -630,7 +658,7 @@ export function renderAttackChoicesUI({
     const tags = buildAttackTags(attack);
 
     const supportButtonHtml =
-      canSupportDefense && typeof onSupportDefense === "function"
+      canSupportDefense && (!interrupt || interrupt.allowSupportDefense) && typeof onSupportDefense === "function"
         ? `<button class="supportDefenseBtn">援護防御</button>`
         : "";
 
@@ -663,8 +691,15 @@ export function renderAttackChoicesUI({
     }
 
     translateTree(row);
-    attackLog.appendChild(row);
+    attackArea.appendChild(row);
   });
+
+  if (interrupt && currentAttack.some(attack => attack.cannotEvade)) {
+    const hint = document.createElement("div");
+    hint.style.cssText = "font-size:0.85em;margin-top:4px;";
+    hint.textContent = tr("必中：必中回避スキルがある場合のみ回避可能");
+    attackArea.appendChild(hint);
+  }
 
   if (currentAttack.length === 0 && !battleNotice && !currentActionHeader && !currentActionLabel) {
     attackLog.textContent = tr("攻撃解決済み");
