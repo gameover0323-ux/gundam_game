@@ -213,6 +213,7 @@ export function create2v2Actions(ctx) {
     const extraResult = executeUnitExtraWeaponResult(unit, {
       ownerPlayer: currentPlayer,
       enemyPlayer,
+      ...(unit.unitId === "cpu_wing_zero" ? { enemyState: defender } : {}),
       team,
       ownerTeam: team,
       slotKey,
