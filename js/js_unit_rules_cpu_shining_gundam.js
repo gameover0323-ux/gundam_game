@@ -1,4 +1,5 @@
 import { resolveSlotEffect } from "./js_slot_effects.js";
+import { createAttack } from "./js_battle_system.js";
 
 import {
   getShiningDerivedState,
@@ -271,7 +272,37 @@ export function getCpuShiningExtraWeaponResult(state, context = {}) {
 
 export function onCpuShiningActionResolved(attacker, defender, context = {}) {
   ensureCpuShiningState(attacker);
-  return onShiningActionResolved(attacker, defender, context);
+  const result = onShiningActionResolved(attacker, defender, context);
+  const choice = result?.requestChoice;
+  if (choice?.source !== "shining_meikyo_followup") return result;
+
+  // CPUはプレイヤーに選択を要求せず、有効な追撃回数を自動抽選する。
+  const available = Math.floor(getRuleEvade(attacker, context));
+  const options = (choice.choices || [])
+    .map(option => Number(option.value))
+    .filter(value => Number.isInteger(value) && value > 0 && value <= available);
+  const { requestChoice, ...baseResult } = result;
+  if (!options.length || !defender || (Number(defender.hp || 0) <= 0 &&
+      !context.twoVtwoAdapter?.getOwnerTeam?.(context.enemyPlayer))) return baseResult;
+
+  const spend = options[Math.floor(Math.random() * options.length)];
+  const followup = onShiningResolveChoice(attacker, choice, String(spend), context);
+  const effect = followup?.startSlotAction?.slotData?.effect;
+  if (!effect || effect.type !== "attack") return baseResult;
+
+  // 既存の追撃効果・回避消費・再帰防止フラグを共用し、追加QTEとして解決する。
+  const label = followup.startSlotAction.slotData.label;
+  return {
+    ...baseResult,
+    redraw: true,
+    message: [baseResult.message, "CPU自動追撃：" + label].filter(Boolean).join(" / "),
+    appendAttacks: createAttack(effect.damage, effect.count, {
+      type: effect.attackType,
+      source: label
+    }),
+    appendAttackLabel: label,
+    appendSlotDesc: followup.startSlotAction.slotData.desc
+  };
 }
 
 export function onCpuShiningDamaged(defender, attacker, context = {}) {
