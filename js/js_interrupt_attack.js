@@ -46,6 +46,7 @@ export function createInterruptAttackController(ctx, { isTeamBattleMode, isUnitD
       slotKey: "counter",
       slotNumber: null,
       slotLabel: label,
+      triggerText: request.triggerText || "",
       totalCount: attacks.length,
       hitCount: 0,
       evadeCount: 0,
@@ -67,6 +68,7 @@ export function createInterruptAttackController(ctx, { isTeamBattleMode, isUnitD
 
   function finish(context) {
     if (!context?.interruptAttack || context.interruptResolved) return false;
+    if (ctx.getCurrentAttack().length > 0) return true;
     const owner = context.ownerPlayer;
     const enemy = context.enemyPlayer;
     const ownerDead = ctx.isSideDefeated(owner);
