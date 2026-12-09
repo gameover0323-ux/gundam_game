@@ -263,6 +263,7 @@ import {
 import {
   getCpuGundamMcDerivedState,
   onCpuGundamMcBeforeSlot,
+  onCpuGundamMcEnemyBeforeSlot,
   onCpuGundamMcAfterSlotResolved,
   onCpuGundamMcActionResolved,
   onCpuGundamMcDamaged,
@@ -889,6 +890,7 @@ aerial: {
 cpu_gundam_mc: {
   getDerivedState: getCpuGundamMcDerivedState,
   onBeforeSlot: onCpuGundamMcBeforeSlot,
+  onEnemyBeforeSlot: onCpuGundamMcEnemyBeforeSlot,
   onAfterSlotResolved: onCpuGundamMcAfterSlotResolved,
   onActionResolved: onCpuGundamMcActionResolved,
   onDamaged: onCpuGundamMcDamaged,
