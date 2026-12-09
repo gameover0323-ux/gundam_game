@@ -541,6 +541,7 @@ if (defender) {
     const extraResult = executeUnitExtraWeaponResult(actor, {
       ownerPlayer,
       enemyPlayer,
+      ...(actor.unitId === "cpu_wing_zero" ? { enemyState: defender } : {}),
       slotKey,
       slotNumber,
       slot,
@@ -742,6 +743,7 @@ if (defender) {
       const extraResult = executeUnitExtraWeaponResult(actor, {
         ownerPlayer: slotMeta.ownerPlayer,
         enemyPlayer: slotMeta.enemyPlayer,
+        ...(actor.unitId === "cpu_wing_zero" ? { enemyState: ctx.getCombatTargetState(slotMeta.enemyPlayer) } : {}),
         slotKey: slotMeta.slotKey,
         slotNumber: slotMeta.slotNumber,
         slot,
