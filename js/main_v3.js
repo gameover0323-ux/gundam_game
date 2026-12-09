@@ -1403,6 +1403,7 @@ function initChallenge2v2(unitsA, bossUnits) {
   return battleInitController.initChallenge2v2(unitsA, bossUnits);
 }
 battleOutcomeController = createBattleOutcomeController({
+  getCurrentAttackContext,
   deferOnlineBattleFinish: (winner) => onlineActionCommit.deferFinish(winner),
   isTeamBattleMode,
   getTeam,
@@ -2112,6 +2113,7 @@ attackResolution = createAttackResolution({
   getOpponentPlayer,
   getCombatTargetState,
   getTeam,
+  isSideDefeated,
 
   appendBattleNotice,
   redrawBattleBoards,
@@ -2164,6 +2166,10 @@ isOnlineSpectator,
 });
 bossQteAutoResolver = createBossQteAutoResolver({
   isChallengeMode,
+  startInterruptAttack: (...args) => attackResolution.startInterruptAttack(...args),
+  attackTakeHit: (i) => attackResolution.takeHit(i),
+  attackEvadeAttack: (i) => attackResolution.evadeAttack(i),
+  renderAttackChoices,
 
   getCurrentAttack: () => currentAttack,
   getCurrentAttackContext: () => currentAttackContext,
