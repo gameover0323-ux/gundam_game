@@ -1,13 +1,11 @@
+import { createAttack } from "./js_battle_system.js";
+
 function getAdapter(context) {
   return context?.twoVtwoAdapter || null;
 }
 
 function getOwnerPlayer(context) {
   return context?.ownerPlayer || null;
-}
-
-function getEnemyPlayer(context) {
-  return context?.enemyPlayer || null;
 }
 
 function getRuleEvade(state, context = {}) {
@@ -43,21 +41,6 @@ function addRuleEvade(state, amount, context = {}) {
   }
 
   state.evade = Math.max(0, Number(state.evade || 0)) + amount;
-  return amount;
-}
-
-function damageEnemyRuleHp(attacker, amount, context = {}) {
-  const adapter = getAdapter(context);
-  const enemyPlayer = getEnemyPlayer(context);
-
-  if (adapter?.damageHp && enemyPlayer) {
-    return adapter.damageHp(enemyPlayer, attacker, amount);
-  }
-
-  if (attacker) {
-    attacker.hp = Math.max(0, Number(attacker.hp || 0) - amount);
-  }
-
   return amount;
 }
 
@@ -224,13 +207,22 @@ export function onGundamMcEnemyBeforeSlot(state, rolledSlotNumber, context = {})
 
 export function onGundamMcDamaged(defender, attacker, context = {}) {
   if (defender.hp <= 20 && defender.lastDamageTaken >= 30) {
-    damageEnemyRuleHp(attacker, 150, context);
-
     return {
       redraw: true,
-      message: attacker.hp <= 0
-        ? `${defender.name} ラストシューティング勝利！`
-        : "ラストシューティング発動！"
+      message: null,
+      interruptAttack: {
+        label: "ラストシューティング",
+        attacks: createAttack(150, 1, {
+          type: "shoot",
+          cannotEvade: true,
+          ignoreReduction: true,
+          criticalFixed: true,
+          criticalHit: false,
+          source: "gundam_mc_last_shooting"
+        }),
+        allowSupportDefense: false,
+        winOnDefeat: true
+      }
     };
   }
 
