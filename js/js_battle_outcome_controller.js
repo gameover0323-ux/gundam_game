@@ -61,6 +61,12 @@ export function createBattleOutcomeController(ctx) {
   }
 
   function checkBattleEnd() {
+    const context = ctx.getCurrentAttackContext?.();
+    if (context?.interruptAttack && !context.interruptResolved) return false;
+    if (context?.interruptResolved && (context.interruptWinner === "A" || context.interruptWinner === "B")) {
+      finishBattle(context.interruptWinner);
+      return true;
+    }
     if (isSideDefeated("A")) {
       finishBattle("B");
       return true;
