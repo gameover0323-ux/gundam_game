@@ -206,13 +206,15 @@ export function onGundamMcEnemyBeforeSlot(state, rolledSlotNumber, context = {})
 }
 
 export function onGundamMcDamaged(defender, attacker, context = {}) {
-  if (defender.hp <= 20 && defender.lastDamageTaken >= 30) {
+  const hpBeforeHit = context.defenderHpBeforeHit;
+  if (Number.isFinite(hpBeforeHit) && hpBeforeHit > 0 && hpBeforeHit <= 20 &&
+      defender.hp <= 20 && defender.lastDamageTaken >= 30) {
     return {
       redraw: true,
       message: null,
       interruptAttack: {
         label: "ラストシューティング",
-        triggerText: `被弾${defender.lastDamageTaken}ダメージ / HP${defender.hp}`,
+        triggerText: `被弾${defender.lastDamageTaken}ダメージ / HP${hpBeforeHit} → ${defender.hp}`,
         attacks: createAttack(150, 1, {
           type: "shoot",
           cannotEvade: true,
