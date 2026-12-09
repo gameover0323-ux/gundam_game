@@ -18,7 +18,7 @@ export const unicorn_gundam = {
         slot6: { label: "ビームマグナム 90ダメージ", desc: "90ダメージ。ヒット時、相手の回避を強制的に1消費する。射撃、ビーム", effect: { type: "attack", damage: 90, count: 1, attackType: "shoot", beam: true, special: "unicorn_beam_magnum_plus" } }
       },
       specials: [
-        { name: "シールド", effectType: "unicorn_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。", actionType: "instant" },
+        { name: "シールド", effectType: "unicorn_shield", timing: "reaction", desc: "相手の攻撃時、通常形態専用のシールド（初期3回）を1回消費し、1ターンに受けるダメージを半減する。デストロイモードとは残数を共有しない。", actionType: "instant" },
         { name: "共振", effectType: "unicorn_resonance", timing: "self", desc: "相手が強化状態になったことを感知した時、強化1発動毎1回発動可能。50%でデストロイモードに変形。", actionType: "instant" },
         { name: "覚悟", effectType: "unicorn_resolve", timing: "self", desc: "回避を1消費すると、特殊行動2の数値が1上昇する。", actionType: "instant" }
       ]
@@ -39,7 +39,7 @@ export const unicorn_gundam = {
         slot6: { label: "乱撃", desc: "40ダメージ×回避保持数。格闘", effect: { type: "custom", effectId: "unicorn_rush" } }
       },
       specials: [
-        { name: "シールド", effectType: "unicorn_shield", timing: "reaction", desc: "相手の攻撃時、3回だけ1ターンに受けるダメージを半減する。変形する度に使用可能回数が1回復する。", actionType: "instant" },
+        { name: "シールド", effectType: "unicorn_shield", timing: "reaction", desc: "相手の攻撃時、デストロイモード専用のシールド（初期3回）を1回消費し、1ターンに受けるダメージを半減する。NT-D発動・共振成功による変形の度に使用可能回数が1増える。通常形態とは残数を共有しない。", actionType: "instant" },
         { name: "覚醒", effectType: "unicorn_awaken_try", timing: "self", desc: "特殊行動2の数値を1消費して50%で覚醒。失敗時はデストロイモードの強化ターン数+1。", actionType: "instant" },
         { name: "特性", effectType: "unicorn_psychommu_cancel", timing: "passive", desc: "ファンネル、ドラグーン、インコム、サイコミュ属性の武装または特殊行動を無効化する。", actionType: "auto" },
         { name: "平静", effectType: "unicorn_calm", timing: "self", desc: "回避を2消費すると、特殊行動2の数値が1上昇する。", actionType: "instant" }
