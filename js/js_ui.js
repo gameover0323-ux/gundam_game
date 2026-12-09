@@ -635,6 +635,12 @@ export function renderAttackChoicesUI({
     weapon.style.fontWeight = "bold";
     weapon.textContent = tr(interrupt.slotLabel || "割込攻撃");
     panel.appendChild(weapon);
+    if (interrupt.triggerText) {
+      const trigger = document.createElement("div");
+      trigger.style.fontSize = "0.85em";
+      trigger.textContent = tr(interrupt.triggerText);
+      panel.appendChild(trigger);
+    }
     const detail = document.createElement("div");
     detail.style.cssText = "font-size:0.85em;margin:4px 0;";
     detail.textContent = "PLAYER " + interrupt.turnOwnerPlayer + " " + tr("のターン") + " / " + tr("元の攻撃を一時中断") + " (" + (interrupt.suspended?.attacks?.length || 0) + ")";
