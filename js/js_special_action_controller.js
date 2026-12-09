@@ -110,7 +110,14 @@ export function createSpecialActionController(ctx) {
 
     let timingAllowed = false;
 
-    if (timing === "self") {
+    if (special.effectType === "barbatos_combo") {
+      const ownTurn = playerKey === ctx.getCurrentPlayer();
+      const noQte = ctx.getCurrentAttack().length === 0;
+      const ownQte = !isInterrupt && scopedContext?.ownerPlayer === playerKey &&
+        (!scope.ownerUnitKey || scopedContext.ownerUnitKey === scope.ownerUnitKey || scopedContext.attacker === actor) &&
+        scopedAttack.some(attack => !scopedContext.groupId || attack.groupId === scopedContext.groupId);
+      timingAllowed = ownTurn && (noQte || ownQte);
+    } else if (timing === "self") {
       timingAllowed = playerKey === ctx.getCurrentPlayer() && ctx.getCurrentAttack().length === 0;
     } else if (timing === "reaction") {
       timingAllowed = isQteDefender && ctx.getCurrentAttack().length > 0;
