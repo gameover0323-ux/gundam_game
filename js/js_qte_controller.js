@@ -20,6 +20,7 @@ export function createQteController(ctx) {
 
     ctx.renderAttackChoicesUI({
       currentAttack: ctx.getCurrentAttack(),
+      currentAttackContext: ctx.getCurrentAttackContext(),
       battleNotice: ctx.getBattleNotice(),
       currentActionHeader: ctx.getCurrentActionHeader(),
       currentActionLabel: ctx.getCurrentActionLabel(),
@@ -54,7 +55,9 @@ export function createQteController(ctx) {
     }
 
     if (ctx.beginOnlineAction && !ctx.beginOnlineAction()) return;
+    const wasInterrupt = ctx.getCurrentAttackContext()?.interruptAttack === true;
     const result = ctx.attackEvadeAttack(i);
+    if (wasInterrupt) ctx.checkBattleEnd();
 
     ctx.publishOnlineQteAction("evade", i);
 
