@@ -12,6 +12,7 @@ function ensureExiaState(state) {
   if (typeof state.exiaSkipNextTurn !== "boolean") state.exiaSkipNextTurn = false;
   if (typeof state.exiaAvalancheLost !== "boolean") state.exiaAvalancheLost = false;
   if (typeof state.exiaAvalancheEscapeUsed !== "boolean") state.exiaAvalancheEscapeUsed = false;
+  if (typeof state.exiaAvalancheEscapeActive !== "boolean") state.exiaAvalancheEscapeActive = false;
   if (typeof state.exiaRepairGutsUsed !== "boolean") state.exiaRepairGutsUsed = false;
   if (typeof state.exiaRepairTransAmPending !== "boolean") state.exiaRepairTransAmPending = false;
   if (typeof state.exiaRepairTransAmActive !== "boolean") state.exiaRepairTransAmActive = false;
@@ -209,6 +210,7 @@ export function getExiaDerivedState(state) {
 
   if (state.exiaSkipNextTurn) status.push("次の自分ターン行動不能");
   if (state.exiaAvalancheLost) status.push("アヴァランチ使用権放棄");
+  if (state.exiaAvalancheEscapeActive) status.push("離脱解除：このターン攻撃無効");
   if (state.exiaRepairTransAmPending) status.push("リペアTRANS-AM待機");
   if (state.exiaRepairTransAmActive) status.push("リペアTRANS-AM中");
 
@@ -350,9 +352,9 @@ export function executeExiaSpecial(state, specialKey, context = {}) {
     if (state.exiaAvalancheEscapeUsed) return { handled: true, redraw: false, message: "離脱解除は使用済み" };
     state.exiaAvalancheEscapeUsed = true;
     state.exiaAvalancheLost = true;
-    state.shieldActive = true;
+    state.exiaAvalancheEscapeActive = true;
     changeForm(state, "base", { preserveHp: true, preserveEvade: true });
-    return { handled: true, redraw: true, message: "離脱解除：このターンの被ダメージを半減し、アヴァランチ使用権を放棄" };
+    return { handled: true, redraw: true, message: "離脱解除：このターンの攻撃ダメージを無効化し、アヴァランチ使用権を放棄" };
   }
 
   if (special.effectType === "exia_trans_am_overdrive") {
@@ -403,8 +405,6 @@ export function onExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
     state.exiaSkipNextTurn = false;
     return { redraw: true, cancelSlot: true, message: `${state.name} は行動不能` };
   }
-
-  state.exiaTurnDamageDealt = 0;
 
   if (state.exiaRepairTransAmPending) {
     state.exiaRepairTransAmPending = false;
@@ -570,6 +570,9 @@ export function onExiaDamaged(defender, attacker) {
 
 export function modifyExiaTakenDamage(defender, attacker, attack, damage) {
   ensureExiaState(defender);
+  if (defender.exiaAvalancheEscapeActive) {
+    return { damage: 0, cancelled: true, message: "離脱解除：攻撃無効" };
+  }
   return { damage, message: null };
 }
 
