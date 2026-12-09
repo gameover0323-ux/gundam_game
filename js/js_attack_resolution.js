@@ -655,6 +655,9 @@ export function createAttackResolution(ctx) {
       ctxAtk.hitCount++;
       if (ctxAtk.interruptAttack) ctxAtk.damageDealt = Number(ctxAtk.damageDealt || 0) + finalDamage;
     }
+    if (attacker && ["exia", "cpu_exia"].includes(attacker.unitId)) {
+      attacker.exiaTurnDamageDealt = Number(attacker.exiaTurnDamageDealt || 0) + Math.max(0, finalDamage);
+    }
     recordTeamAttackOutcome(ctx, attack, "hit", supportUnit, finalDamage);
     if (ctxAtk && !getTeamAttackGroup(ctx, attack)) ctxAtk.lastHitTargetUnitKey = supportKey;
 
