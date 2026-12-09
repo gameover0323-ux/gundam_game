@@ -400,6 +400,7 @@ export function createAttackResolution(ctx) {
     }
 
     const damagedResult = ctx.executeUnitOnDamaged(defender, attacker, {
+      defenderHpBeforeHit,
       ownerPlayer: defenderPlayer,
       enemyPlayer: attackerPlayer,
       defender,
@@ -595,6 +596,7 @@ export function createAttackResolution(ctx) {
       return;
     }
 
+    const supportHpBeforeHit = Number(supportUnit.hp || 0);
     supportUnit.evade -= 1;
 
     let damageBeforeSupport = Math.max(0, Number(attack.damage || 0));
@@ -668,6 +670,7 @@ export function createAttackResolution(ctx) {
     }
 
     const damagedResult = ctx.executeUnitOnDamaged(supportUnit, attacker, {
+      defenderHpBeforeHit: supportHpBeforeHit,
       ownerPlayer: defenderPlayer,
       enemyPlayer: attackerPlayer,
       defender: supportUnit,
