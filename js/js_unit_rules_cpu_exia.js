@@ -289,9 +289,6 @@ export function onCpuExiaBeforeSlot(state, rolledSlotNumber, context = {}) {
     };
   }
 
-  state.exiaTurnDamageDealt = 0;
-  state.cpuExiaUsedIamGundamThisTurn = false;
-
   const selfDestroyed = payTransAmTurnCost(state, messages);
   if (selfDestroyed) {
     return {
