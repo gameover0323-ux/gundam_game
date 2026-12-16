@@ -1,3 +1,6 @@
+import { tr } from "./js_i18n_battle.js";
+import { displayOnlinePlayerName } from "./js_online_display.js";
+import { setOnlineRoomStatus } from "./js_online_display.js";
 import { readBattleResult } from "./js_online_battle_result_sync.js";
 
 export function createOnlineSpectatorController(ctx) {
@@ -128,7 +131,15 @@ if (typeof ctx.setPendingChoice === "function") {
   }
 
   function ensureSpectatorBattleUi() {
-    if (document.getElementById("spectatorBattleUi")) return;
+    if (document.getElementById("spectatorBattleUi")) {
+      const input = document.getElementById("spectatorChatInput");
+      const send = document.getElementById("spectatorChatSendBtn");
+      const leave = document.getElementById("spectatorLeaveBtn");
+      if (input) input.placeholder = tr("観戦チャット 50文字まで");
+      if (send) send.textContent = tr("送信");
+      if (leave) leave.textContent = tr("退室");
+      return;
+    }
 
     const battleScreen = document.getElementById("battle");
     if (!battleScreen) return;
@@ -144,12 +155,12 @@ if (typeof ctx.setPendingChoice === "function") {
     box.innerHTML = `
       <div id="spectatorRoomIdView" style="font-size:12px;margin-bottom:6px;"></div>
       <div id="spectatorChatView" style="min-height:24px;margin-bottom:6px;">
-        [観戦者チャット]
+        ${tr("[観戦者チャット]")}
       </div>
       <div style="display:flex;gap:4px;align-items:center;">
-        <input id="spectatorChatInput" maxlength="50" placeholder="観戦チャット 50文字まで" style="flex:1;min-width:0;">
-        <button id="spectatorChatSendBtn">送信</button>
-        <button id="spectatorLeaveBtn">退室</button>
+        <input id="spectatorChatInput" maxlength="50" placeholder="${tr("観戦チャット 50文字まで")}" style="flex:1;min-width:0;">
+        <button id="spectatorChatSendBtn" >${tr("送信")}</button>
+        <button id="spectatorLeaveBtn" >${tr("退室")}</button>
       </div>
     `;
 
@@ -169,7 +180,7 @@ if (typeof ctx.setPendingChoice === "function") {
 
     const roomIdView = document.getElementById("spectatorRoomIdView");
     if (roomIdView) {
-      roomIdView.textContent = `観戦中 部屋ID：${ctx.getOnlineState()?.roomId || ""}`;
+      roomIdView.textContent = tr(`観戦中 部屋ID：${ctx.getOnlineState()?.roomId || ""}`);
     }
 
     const chatView = document.getElementById("spectatorChatView");
@@ -177,9 +188,9 @@ if (typeof ctx.setPendingChoice === "function") {
       const latest = roomData?.spectatorChat?.latest || null;
 
       if (latest?.text) {
-        chatView.textContent = `(${latest.name || "観戦者"}) ${latest.text}`;
+        chatView.textContent = `(${latest.name || tr("観戦者")}) ${latest.text}`;
       } else {
-        chatView.textContent = "[観戦者チャット]";
+        chatView.textContent = tr("[観戦者チャット]");
       }
     }
   }
@@ -360,7 +371,7 @@ if (typeof ctx.setPendingChoice === "function") {
     await enterSpectatorRoom(roomId);
 
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = `観戦中です。部屋ID：${roomId}`;
+      setOnlineRoomStatus(onlineRoomStatus, `観戦中です。部屋ID：${roomId}`);
     }
   }
 
@@ -397,7 +408,7 @@ if (typeof ctx.setPendingChoice === "function") {
     popup.innerHTML = "";
 
     const title = document.createElement("div");
-    title.textContent = "観戦する試合を選んでください";
+    title.textContent = tr("観戦する試合を選んでください");
     title.style.fontWeight = "bold";
     title.style.marginBottom = "8px";
     popup.appendChild(title);
@@ -417,16 +428,16 @@ if (typeof ctx.setPendingChoice === "function") {
 
       const label = document.createElement("div");
       label.textContent =
-        `${playerA.profileName || "PLAYER A"} / ${getUnitName(playerA.unitId)} VS ` +
-        `${playerB.profileName || "PLAYER B"} / ${getUnitName(playerB.unitId)}`;
+        `${displayOnlinePlayerName(playerA, "PLAYER A")} / ${tr(getUnitName(playerA.unitId))} VS ` +
+        `${displayOnlinePlayerName(playerB, "PLAYER B")} / ${tr(getUnitName(playerB.unitId))}`;
 
       const sub = document.createElement("div");
-      sub.textContent = `ROOM ID：${roomId} / 観戦者 ${spectatorCount}人`;
+      sub.textContent = tr(`ROOM ID：${roomId} / 観戦者 ${spectatorCount}人`);
       sub.style.fontSize = "11px";
       sub.style.opacity = "0.8";
 
       const btn = document.createElement("button");
-      btn.textContent = "この試合を観戦";
+      btn.textContent = tr("この試合を観戦");
       btn.style.marginTop = "4px";
       btn.addEventListener("click", async () => {
         popup.style.display = "none";
@@ -441,7 +452,7 @@ if (typeof ctx.setPendingChoice === "function") {
     });
 
     const closeBtn = document.createElement("button");
-    closeBtn.textContent = "閉じる";
+    closeBtn.textContent = tr("閉じる");
     closeBtn.style.marginTop = "8px";
     closeBtn.addEventListener("click", () => {
       popup.style.display = "none";

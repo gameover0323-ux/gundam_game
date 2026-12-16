@@ -1,3 +1,5 @@
+import { tr } from "./js_i18n_battle.js";
+import { setOnlineRoomStatus } from "./js_online_display.js";
 export function createOnline2v2RoomController(ctx) {
   let roomIdMatchActiveRoomId = null;
   let roomIdMatchUnsubscribe = null;
@@ -75,7 +77,7 @@ function isOnlineSpectator() {
 
     const onlineRoomStatus = ctx.getOnlineRoomStatus();
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = `オンライン2on2マッチ成立。あなたはPLAYER ${playerSide}です。`;
+      setOnlineRoomStatus(onlineRoomStatus, `オンライン2on2マッチ成立。あなたはPLAYER ${playerSide}です。`);
     }
 
     enterOnline2v2Select();
@@ -115,7 +117,7 @@ function isOnlineSpectator() {
       const onlineInviteUrl = ctx.getOnlineInviteUrl();
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = `オンライン2on2部屋作成中...\n部屋ID：${roomId}`;
+        setOnlineRoomStatus(onlineRoomStatus, `オンライン2on2部屋作成中...\n部屋ID：${roomId}`);
       }
 
       const initialRoomData = ctx.buildInitialRoomData({ mode: "online2v2" });
@@ -145,7 +147,7 @@ function isOnlineSpectator() {
       const inviteUrl = `${location.origin}${location.pathname}?mode=online2v2&room=${roomId}`;
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = `オンライン2on2部屋を作成しました。あなたはPLAYER Aです。部屋ID：${roomId}`;
+        setOnlineRoomStatus(onlineRoomStatus, `オンライン2on2部屋を作成しました。あなたはPLAYER Aです。部屋ID：${roomId}`);
       }
 
       if (onlineInviteUrl) {
@@ -159,9 +161,7 @@ function isOnlineSpectator() {
         const status = ctx.getOnlineRoomStatus();
 
         if (status) {
-          status.textContent = playerBJoined
-            ? `PLAYER B が参加しました。2on2機体選択へ移動します。部屋ID：${roomId}`
-            : `PLAYER B の参加待ちです。部屋ID：${roomId}`;
+          setOnlineRoomStatus(status, playerBJoined ? `PLAYER B が参加しました。2on2機体選択へ移動します。部屋ID：${roomId}` : `PLAYER B の参加待ちです。部屋ID：${roomId}`);
         }
 
         if (playerBJoined) {
@@ -230,7 +230,7 @@ function isOnlineSpectator() {
       const onlineRoomStatus = ctx.getOnlineRoomStatus();
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = "オンライン2on2部屋に参加しました。機体選択へ移動します。";
+        setOnlineRoomStatus(onlineRoomStatus, "オンライン2on2部屋に参加しました。機体選択へ移動します。");
       }
 
       enterRoomIdMatchedRoom(roomId, "B");
@@ -258,7 +258,7 @@ function isOnlineSpectator() {
     }
 
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = "オンライン2on2招待URLから部屋IDを読み込みました。「部屋に入る」を押してください。";
+      setOnlineRoomStatus(onlineRoomStatus, "オンライン2on2招待URLから部屋IDを読み込みました。「部屋に入る」を押してください。");
     }
 
     return true;
@@ -381,7 +381,7 @@ function applyOnline2v2RoomData(roomData) {
 
     const attackLog = document.getElementById("attackLog");
     if (attackLog) {
-      attackLog.textContent = "オンライン2on2バトル開始";
+      attackLog.textContent = tr("オンライン2on2バトル開始");
     }
   }
 

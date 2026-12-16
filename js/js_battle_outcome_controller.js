@@ -1,3 +1,4 @@
+import { tr } from "./js_i18n_battle.js";
 export function createBattleOutcomeController(ctx) {
   function isUnitDefeated(unit) {
     return !unit || unit.hp <= 0;
@@ -44,10 +45,10 @@ export function createBattleOutcomeController(ctx) {
     popup.innerHTML = "";
 
     const message = document.createElement("div");
-    message.innerHTML = `PLAYER ${winnerPlayer} の勝利！`;
+    message.textContent = tr(`PLAYER ${winnerPlayer} の勝利！`);
 
     const button = document.createElement("button");
-    button.textContent = "タイトルへ戻る";
+    button.textContent = tr("タイトルへ戻る");
     button.addEventListener("click", () => {
       popup.style.display = "none";
       popup.innerHTML = "";

@@ -1,3 +1,4 @@
+import { setOnlineRoomStatus, displayOnlinePlayerName } from "./js_online_display.js";
 import { createRandomMatchInviteWatcher, isLiveRandomMatchTicket, WAITING_HEARTBEAT_MS } from "./js_random_match_presence.js";
 import { tr } from "./js_i18n_battle.js";
 export function createRandomMatchController(ctx) {
@@ -136,7 +137,7 @@ function canReceiveRandomMatchAnnouncement(data) {
 
     const onlineRoomStatus = ctx.getOnlineRoomStatus();
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = tr("ランダムマッチへ駆けつけています…");
+      setOnlineRoomStatus(onlineRoomStatus, "ランダムマッチへ駆けつけています…");
     }
 
     ensureRandomMatchUi();
@@ -259,11 +260,11 @@ function canReceiveRandomMatchAnnouncement(data) {
     return titleIds.map(id => `[${ctx.getTitleName(id)}]`).join("");
   }
 
-  function getRandomMatchPlayerLabel(playerData) {
-    return `
-      <div>${getRandomMatchTitleText(playerData)}</div>
-      <div>${playerData?.profileName || "ゲスト"}</div>
-    `;
+  function renderRandomMatchPlayerLabel(side, playerData) {
+    const title = document.getElementById("randomMatchTitles" + side);
+    const name = document.getElementById("randomMatchName" + side);
+    if (title) title.textContent = getRandomMatchTitleText(playerData);
+    if (name) name.textContent = displayOnlinePlayerName(playerData);
   }
 
   function renderRandomMatchSession(sessionData) {
@@ -285,17 +286,17 @@ function canReceiveRandomMatchAnnouncement(data) {
 
       <div style="margin-bottom:8px;">
         <div>${tr("あなた")}</div>
-        ${getRandomMatchPlayerLabel(myData)}
+        <div id="randomMatchTitlesMe"></div><div id="randomMatchNameMe"></div>
       </div>
 
       <div style="margin-bottom:8px;">
         <div>${tr("対戦相手")}</div>
-        ${getRandomMatchPlayerLabel(enemyData)}
+        <div id="randomMatchTitlesEnemy"></div><div id="randomMatchNameEnemy"></div>
       </div>
 
       <div style="border-top:1px solid #fff;border-bottom:1px solid #fff;padding:6px;margin:8px 0;text-align:left;">
-        <div>[あなた] ${myChat}</div>
-        <div>[相手] ${enemyChat}</div>
+        <div>${tr("[あなた]")} <span id="randomMatchMyChat"></span></div>
+        <div>${tr("[相手]")} <span id="randomMatchEnemyChat"></span></div>
       </div>
 
       <div>
@@ -312,6 +313,10 @@ function canReceiveRandomMatchAnnouncement(data) {
       <button id="randomMatchRerollBtn">${tr("再抽選")}</button>
     `;
 
+    renderRandomMatchPlayerLabel("Me", myData);
+    renderRandomMatchPlayerLabel("Enemy", enemyData);
+    document.getElementById("randomMatchMyChat").textContent = myChat;
+    document.getElementById("randomMatchEnemyChat").textContent = enemyChat;
     document.getElementById("randomMatchChatSendBtn")?.addEventListener("click", sendRandomMatchChat);
     document.getElementById("randomMatchReadyBtn")?.addEventListener("click", readyRandomMatch);
     document.getElementById("randomMatchRerollBtn")?.addEventListener("click", rerollRandomMatch);

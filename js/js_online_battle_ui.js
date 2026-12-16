@@ -1,3 +1,4 @@
+import { displayOnlinePlayerName } from "./js_online_display.js";
 import { formatDisplayTitles } from "./js_i18n_titles.js";
 import { tr } from "./js_i18n_battle.js";
 export function createOnlineBattleUi(ctx) {
@@ -22,8 +23,8 @@ export function createOnlineBattleUi(ctx) {
         <div id="onlinePeaceStatusArea" style="font-size:14px;margin-bottom:8px;"></div>
         <div id="onlineSpectatorControlArea" style="font-size:13px;margin-bottom:8px;"></div>
         <div id="onlineChatFixedArea" style="text-align:left;margin-bottom:8px;">
-          <div id="onlineChatA">[PLAYER Aチャット]</div>
-          <div id="onlineChatB">[PLAYER Bチャット]</div>
+          <div id="onlineChatA">${tr("[PLAYER Aチャット]")}</div>
+          <div id="onlineChatB">${tr("[PLAYER Bチャット]")}</div>
         </div>
       `;
 
@@ -56,7 +57,7 @@ export function createOnlineBattleUi(ctx) {
     }
 
     const roomId = ctx.getOnlineRoomId();
-    header.textContent = roomId ? `ROOM ID：${roomId}` : "";
+    header.textContent = roomId ? tr(`ROOM ID：${roomId}`) : "";
     header.style.display = ctx.isOnlineEnabled() && roomId ? "" : "none";
   }
 
@@ -84,8 +85,8 @@ export function createOnlineBattleUi(ctx) {
     hud.innerHTML = `
       <div id="onlineTopPlayerA" style="text-align:center;pointer-events:auto;min-width:0;">
         <div style="display:flex;gap:4px;justify-content:center;align-items:center;min-width:0;">
-          <input id="onlineChatInputA" maxlength="50" placeholder="50文字まで" style="width:100%;min-width:0;max-width:210px;">
-          <button id="onlineChatSendBtnA" style="width:54px;min-width:54px;">送信</button>
+          <input id="onlineChatInputA" maxlength="50" placeholder="${tr("50文字まで")}" style="width:100%;min-width:0;max-width:210px;">
+          <button id="onlineChatSendBtnA" style="width:54px;min-width:54px;">${tr("送信")}</button>
         </div>
         <div id="onlinePlayerInfoA" style="font-size:14px;margin-top:8px;line-height:1.4;word-break:break-word;"></div>
       </div>
@@ -94,8 +95,8 @@ export function createOnlineBattleUi(ctx) {
 
       <div id="onlineTopPlayerB" style="text-align:center;pointer-events:auto;min-width:0;">
         <div style="display:flex;gap:4px;justify-content:center;align-items:center;min-width:0;">
-          <input id="onlineChatInputB" maxlength="50" placeholder="50文字まで" style="width:100%;min-width:0;max-width:210px;">
-          <button id="onlineChatSendBtnB" style="width:54px;min-width:54px;">送信</button>
+          <input id="onlineChatInputB" maxlength="50" placeholder="${tr("50文字まで")}" style="width:100%;min-width:0;max-width:210px;">
+          <button id="onlineChatSendBtnB" style="width:54px;min-width:54px;">${tr("送信")}</button>
         </div>
         <div id="onlinePlayerInfoB" style="font-size:14px;margin-top:8px;line-height:1.4;word-break:break-word;"></div>
       </div>
@@ -131,16 +132,16 @@ export function createOnlineBattleUi(ctx) {
     wrap.style.gap = "4px";
 
     wrap.innerHTML = `
-      <button id="onlinePeaceBtn" style="width:33px;height:33px;font-size:12px;padding:0;">
-        和平
+      <button id="onlinePeaceBtn" style="${tr("和平")==="和平"?"width:33px;height:33px;font-size:12px;padding:0;":"width:68px;min-height:33px;font-size:12px;padding:2px;white-space:normal;"}">
+        ${tr("和平")}
       </button>
 
-   <button id="onlineSurrenderBtn" style="width:33px;height:33px;font-size:12px;padding:0;">
-        降伏
+   <button id="onlineSurrenderBtn" style="${tr("降伏")==="降伏"?"width:33px;height:33px;font-size:12px;padding:0;":"width:68px;min-height:33px;font-size:12px;padding:2px;white-space:normal;"}">
+        ${tr("降伏")}
       </button>
 
-      <button id="onlineManualSyncBtn" style="width:48px;height:33px;font-size:11px;padding:0;">
-        同期
+      <button id="onlineManualSyncBtn" style="${tr("同期")==="同期"?"width:48px;height:33px;font-size:11px;padding:0;":"width:68px;min-height:33px;font-size:11px;padding:2px;white-space:normal;"}">
+        ${tr("同期")}
       </button>
     `;
 
@@ -180,7 +181,7 @@ export function createOnlineBattleUi(ctx) {
   function renderOnlinePlayerInfo(info, playerData) {
     if (!info) return;
     const name = document.createElement("div");
-    name.textContent = playerData.profileName || tr("ゲスト");
+    name.textContent = displayOnlinePlayerName(playerData);
     info.replaceChildren(name);
     if (Array.isArray(playerData.equippedTitles) && playerData.equippedTitles.length) {
       const titles = document.createElement("div");
@@ -235,22 +236,22 @@ export function createOnlineBattleUi(ctx) {
     const chatBDiv = document.getElementById("onlineChatB");
 
     if (chatADiv) {
-      chatADiv.textContent = `[PLAYER Aチャット] ${chatA}`;
+      chatADiv.textContent = `${tr("[PLAYER Aチャット]")} ${chatA}`;
     }
 
     if (chatBDiv) {
-      chatBDiv.textContent = `[PLAYER Bチャット] ${chatB}`;
+      chatBDiv.textContent = `${tr("[PLAYER Bチャット]")} ${chatB}`;
     }
 
     const peaceArea = document.getElementById("onlinePeaceStatusArea");
     if (peaceArea) {
       const peace = roomData.peace || {};
       if (peace.status === "requested") {
-        peaceArea.textContent = `和平交渉中：PLAYER ${peace.requestedBy}`;
+        peaceArea.textContent = tr(`和平交渉中：PLAYER ${peace.requestedBy}`);
       } else if (peace.status === "accepted") {
-        peaceArea.textContent = "和平成立";
+        peaceArea.textContent = tr("和平成立");
       } else if (peace.status === "rejected") {
-        peaceArea.textContent = "和平拒否";
+        peaceArea.textContent = tr("和平拒否");
       } else {
         peaceArea.textContent = "";
       }
@@ -289,7 +290,7 @@ async function requestManualSync() {
       return;
     }
 
-    const ok = confirm("和平交渉しますか？");
+    const ok = confirm(tr("和平交渉しますか？"));
     if (!ok) return;
 
     const myPlayer = ctx.getOnlineMyPlayer();
@@ -352,19 +353,19 @@ async function requestManualSync() {
 
     const msg = document.createElement("div");
     msg.innerHTML = `
-      <div>和平交渉が来ました。</div>
-      <div>和平するとこの戦闘の戦績はなかったことになります。</div>
+      <div>${tr("和平交渉が来ました。")}</div>
+      <div>${tr("和平するとこの戦闘の戦績はなかったことになります。")}</div>
     `;
 
     const yes = document.createElement("button");
-    yes.textContent = "和平する";
+    yes.textContent = tr("和平する");
     yes.addEventListener("click", () => {
       popup.style.display = "none";
       respondOnlinePeace(true);
     });
 
     const no = document.createElement("button");
-    no.textContent = "和平しない";
+    no.textContent = tr("和平しない");
     no.addEventListener("click", () => {
       popup.style.display = "none";
       respondOnlinePeace(false);
@@ -383,10 +384,10 @@ async function requestManualSync() {
     popup.innerHTML = "";
 
     const msg = document.createElement("div");
-    msg.textContent = "和平成立した！";
+    msg.textContent = tr("和平成立した！");
 
     const btn = document.createElement("button");
-    btn.textContent = "タイトルにもどる";
+    btn.textContent = tr("タイトルにもどる");
     btn.addEventListener("click", () => {
       popup.style.display = "none";
       popup.innerHTML = "";
@@ -409,7 +410,7 @@ async function requestManualSync() {
       return;
     }
 
-    const ok = confirm("降伏しますか？");
+    const ok = confirm(tr("降伏しますか？"));
     if (!ok) return;
 
     const loser = ctx.getOnlineMyPlayer();
@@ -465,9 +466,9 @@ function renderSpectatorControlArea(roomData) {
     chatRow.style.fontSize = "12px";
 
     if (latest?.text) {
-      chatRow.textContent = `[観戦者チャット] ${latest.name || "観戦者"}：${latest.text}`;
+      chatRow.textContent = `${tr("[観戦者チャット]")} ${latest.name || tr("観戦者")}：${latest.text}`;
     } else {
-      chatRow.textContent = "[観戦者チャット] まだ発言はありません";
+      chatRow.textContent = tr("[観戦者チャット] まだ発言はありません");
     }
 
     parent.appendChild(chatRow);
@@ -477,7 +478,7 @@ function renderSpectatorControlArea(roomData) {
     area.innerHTML = "";
 
     const countLine = document.createElement("div");
-    countLine.textContent = `観戦者：${spectators.length}人`;
+    countLine.textContent = tr(`観戦者：${spectators.length}人`);
     area.appendChild(countLine);
 
     appendLatestSpectatorChat(area);
@@ -495,10 +496,10 @@ function renderSpectatorControlArea(roomData) {
   area.innerHTML = "";
 
   const title = document.createElement("span");
-  title.textContent = `観戦者：${spectators.length}人 `;
+  title.textContent = tr(`観戦者：${spectators.length}人`) + " ";
 
   const policyBtn = document.createElement("button");
-  policyBtn.textContent = policy === "deny" ? "観戦許可にする" : "観戦お断りにする";
+  policyBtn.textContent = tr(policy === "deny" ? "観戦許可にする" : "観戦お断りにする");
   policyBtn.style.marginRight = "6px";
   policyBtn.addEventListener("click", () => {
     const nextPolicy = policy === "deny" ? "allow" : "deny";
@@ -519,10 +520,10 @@ function renderSpectatorControlArea(roomData) {
     row.style.marginTop = "4px";
 
     const name = document.createElement("span");
-    name.textContent = `(${data.name || "観戦者"}) `;
+    name.textContent = `(${data.name || tr("観戦者")}) `;
 
     const kickBtn = document.createElement("button");
-    kickBtn.textContent = "キック";
+    kickBtn.textContent = tr("キック");
     kickBtn.addEventListener("click", () => {
       ctx.updateRoom(ctx.getOnlineRoomId(), {
         [`spectators/${spectatorId}/kicked`]: true,

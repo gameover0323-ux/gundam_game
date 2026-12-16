@@ -1,3 +1,4 @@
+import { refreshOnlineRoomStatus } from "./js_online_display.js";
 import { setDisplayLanguage, tr } from "./js_i18n_battle.js";
 // GUNDAM BATTLE SLOT: title-screen localization, phase 1.
 // Source: main @ 1676cd5c9bdd42fa389ac72afe67292110f4c6f3, index.html.
@@ -237,6 +238,11 @@ if (title && jaButton && viButton && notice) {
     ["#playerLoginBtn", "ログイン"], ["#playerRegisterBtn", "新規登録"],
     ["#playerLogoutBtn", "ログアウト"]
   );
+  fixedBattleText.push(
+    ["#onlineRoom > h2", "オンライン対戦 β"], ["#createOnlineRoomBtn", "部屋を作る"],
+    ["#joinOnlineRoomBtn", "部屋に入る"], ["#spectateOnlineRoomBtn", "観戦する"],
+    ["#randomSpectateRoomBtn", "ランダム観戦"], ["#backFromOnlineRoomBtn", "タイトルに戻る"]
+  );
   const apply = (language) => {
     setDisplayLanguage(language);
     document.dispatchEvent(new Event("gbs-display-language-change"));
@@ -244,6 +250,9 @@ if (title && jaButton && viButton && notice) {
       const el = document.querySelector(selector);
       if (el) el.textContent = tr(original);
     }
+    const roomInput = document.getElementById("onlineRoomIdInput");
+    if (roomInput) roomInput.placeholder = tr("部屋IDを入力");
+    refreshOnlineRoomStatus(document.getElementById("onlineRoomStatus"));
     const vi = language === "vi";
     for (const [node, original] of originals) {
       if (!node.isConnected) continue;

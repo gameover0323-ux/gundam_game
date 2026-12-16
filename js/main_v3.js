@@ -1,3 +1,4 @@
+import { setOnlineRoomStatus } from "./js_online_display.js";
 import { getDisplayTitleName, formatDisplayTitles } from "./js_i18n_titles.js";
 import { createOnlineActionCommit } from "./js_online_action_commit.js";
 import { createBattleDisplayCapture } from "./js_online_battle_result_sync.js";
@@ -2779,7 +2780,7 @@ onlineState.isSpectator = false;
   onlineBattleFinished = false;
   onlineActionSeq = 0;
 
-  onlineRoomStatus.textContent = `ランダムマッチ成立。あなたはPLAYER ${playerSide}です。`;
+  setOnlineRoomStatus(onlineRoomStatus, `ランダムマッチ成立。あなたはPLAYER ${playerSide}です。`);
 
   listenRoom(roomId, roomData => {
     if (!roomData) return;

@@ -1,3 +1,4 @@
+import { onlineTextVi } from "./js_i18n_online.js";
 import { cpuUnitVi } from "./js_i18n_units_cpu.js";
 import { cpuSelectVi } from "./js_i18n_cpu_select.js";
 import { statsTextVi } from "./js_i18n_stats.js";
@@ -850,6 +851,8 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const onlineText = onlineTextVi(value);
+  if (onlineText !== null) return onlineText;
   const cpuSelect = cpuSelectVi(value);
   if (cpuSelect !== null) return cpuSelect;
   const cpu = cpuUnitVi(value, tr);

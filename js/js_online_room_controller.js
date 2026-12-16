@@ -1,3 +1,5 @@
+import { tr } from "./js_i18n_battle.js";
+import { setOnlineRoomStatus } from "./js_online_display.js";
 export function createOnlineRoomController(ctx) {
   let roomIdMatchActiveRoomId = null;
   let roomIdMatchUnsubscribe = null;
@@ -20,7 +22,7 @@ export function createOnlineRoomController(ctx) {
 
     const onlineRoomStatus = ctx.getOnlineRoomStatus();
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent = `オンラインマッチ成立。あなたはPLAYER ${playerSide}です。`;
+      setOnlineRoomStatus(onlineRoomStatus, `オンラインマッチ成立。あなたはPLAYER ${playerSide}です。`);
     }
 
     enterOnlineSelect();
@@ -79,7 +81,7 @@ export function createOnlineRoomController(ctx) {
       const onlineInviteUrl = ctx.getOnlineInviteUrl();
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = `部屋作成中...\n部屋ID：${roomId}`;
+        setOnlineRoomStatus(onlineRoomStatus, `部屋作成中...\n部屋ID：${roomId}`);
       }
 
       const initialRoomData = ctx.buildInitialRoomData({ mode: "online1v1" });
@@ -102,7 +104,7 @@ export function createOnlineRoomController(ctx) {
       const inviteUrl = `${location.origin}${location.pathname}?mode=online1v1&room=${roomId}`;
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = `部屋を作成しました。あなたはPLAYER Aです。部屋ID：${roomId}`;
+        setOnlineRoomStatus(onlineRoomStatus, `部屋を作成しました。あなたはPLAYER Aです。部屋ID：${roomId}`);
       }
 
       if (onlineInviteUrl) {
@@ -116,9 +118,7 @@ export function createOnlineRoomController(ctx) {
         const status = ctx.getOnlineRoomStatus();
 
         if (status) {
-          status.textContent = playerBJoined
-            ? `PLAYER B が参加しました。機体選択へ移動します。部屋ID：${roomId}`
-            : `PLAYER B の参加待ちです。部屋ID：${roomId}`;
+          setOnlineRoomStatus(status, playerBJoined ? `PLAYER B が参加しました。機体選択へ移動します。部屋ID：${roomId}` : `PLAYER B の参加待ちです。部屋ID：${roomId}`);
         }
 
         if (playerBJoined) {
@@ -130,7 +130,7 @@ export function createOnlineRoomController(ctx) {
 
       const onlineRoomStatus = ctx.getOnlineRoomStatus();
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = "部屋作成に失敗しました";
+        setOnlineRoomStatus(onlineRoomStatus, "部屋作成に失敗しました");
       }
 
       ctx.showPopup(`部屋作成エラー：${error.message}`);
@@ -183,7 +183,7 @@ export function createOnlineRoomController(ctx) {
       });
 
       if (onlineRoomStatus) {
-        onlineRoomStatus.textContent = "部屋に参加しました。機体選択へ移動します。";
+        setOnlineRoomStatus(onlineRoomStatus, "部屋に参加しました。機体選択へ移動します。");
       }
 
       enterRoomIdMatchedRoom(roomId, "B");
@@ -211,8 +211,7 @@ export function createOnlineRoomController(ctx) {
     }
 
     if (onlineRoomStatus) {
-      onlineRoomStatus.textContent =
-        "招待URLから部屋IDを読み込みました。「部屋に入る」を押してください。";
+      setOnlineRoomStatus(onlineRoomStatus, "招待URLから部屋IDを読み込みました。「部屋に入る」を押してください。");
     }
   }
 
@@ -342,7 +341,7 @@ if (unitB) {
 
     const attackLog = document.getElementById("attackLog");
     if (attackLog) {
-      attackLog.textContent = "オンラインバトル開始";
+      attackLog.textContent = tr("オンラインバトル開始");
     }
 
     ctx.updateDebugButtonVisibility();
