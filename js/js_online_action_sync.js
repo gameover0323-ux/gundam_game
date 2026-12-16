@@ -143,19 +143,25 @@ export function createOnlineActionSync(ctx) {
 
   function applyOnlineAction(action, battleSnapshot = null) {
     if (!ctx.isOnlineEnabled() || !action) return;
-    if (typeof action.actionId !== "number") return;
+    if (!Number.isSafeInteger(action.actionId)) return;
     if (action.actionId <= ctx.getLastAppliedActionId()) return;
 
-    ctx.setLastAppliedActionId(action.actionId);
-    ctx.setOnlineActionSeq(Math.max(ctx.getOnlineActionSeq(), action.actionId));
-
-    if (action.actor === ctx.getOnlineMyPlayer()) return;
+    // Versioned results are authoritative even if the last action was ours
+    // (e.g. after rebuilding local state). Legacy actions are still replayed only remotely.
+    const authoritative = action.payload?.resultVersion === 1;
+    if (!authoritative) {
+      ctx.setLastAppliedActionId(action.actionId);
+      ctx.setOnlineActionSeq(Math.max(ctx.getOnlineActionSeq(), action.actionId));
+      if (action.actor === ctx.getOnlineMyPlayer()) return;
+    }
 
     ctx.setApplyingRemote(true);
 
     try {
       if (action.payload?.resultVersion === 1) {
         ctx.applyOnlineBattleSnapshot(readBattleResult(action, "online1v1"), { authoritativeAction: true });
+        ctx.setLastAppliedActionId(action.actionId);
+        ctx.setOnlineActionSeq(Math.max(ctx.getOnlineActionSeq(), action.actionId));
         const winner = action.payload.resultWinner || (action.type === "battleEnd" ? action.payload.winner : null);
         if (winner === "A" || winner === "B") ctx.finishBattle(winner);
         else if (["slot", "special", "choice", "qte", "endTurn"].includes(action.type)) ctx.checkBattleEnd();

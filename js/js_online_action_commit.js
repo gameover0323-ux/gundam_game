@@ -50,8 +50,8 @@ export function createOnlineActionCommit(ctx) {
     const beforeRemote = ctx.isApplyingRemote();
     ctx.setApplyingRemote(true);
     try {
-      ctx.setSequence(action?.payload?.resultVersion === 1 ? sequence(action) : Number(backup.sequence || 0));
       ctx.applyOnlineBattleSnapshot(next, { authoritativeAction: true });
+      ctx.setSequence(action?.payload?.resultVersion === 1 ? sequence(action) : Number(backup.sequence || 0));
       const winner = action?.payload?.resultWinner || (["battleEnd", "battleEnd2v2"].includes(action?.type) ? action.payload?.winner : null);
       if (winner === "A" || winner === "B") ctx.finishBattle(winner);
       else if (action?.payload?.resultVersion === 1) ctx.checkBattleEnd();

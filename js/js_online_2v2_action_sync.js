@@ -201,25 +201,30 @@ export function createOnline2v2ActionSync(ctx) {
     if (ctx.getBattleMode() !== "online2v2") return;
 
     const actionKey = getActionKey(action);
-    if (!actionKey || appliedActionKeys.has(actionKey)) return;
-
-    appliedActionKeys.add(actionKey);
-
+    if (!actionKey) return;
     const sequence = Number(action.actionSeq ?? action.actionId ?? 0);
     const previous = Number(ctx.getLastAppliedActionId?.() || 0);
-    if (sequence > 0) {
-      ctx.setOnlineActionSeq?.(Math.max(Number(ctx.getOnlineActionSeq?.() || 0), sequence));
-      ctx.setLastAppliedActionId?.(Math.max(previous, sequence));
+    const authoritative = action.payload?.resultVersion === 1;
+    if (authoritative) {
+      if (!Number.isSafeInteger(sequence) || sequence <= previous) return;
+    } else {
+      if (appliedActionKeys.has(actionKey)) return;
+      appliedActionKeys.add(actionKey);
+      if (sequence > 0) {
+        ctx.setOnlineActionSeq?.(Math.max(Number(ctx.getOnlineActionSeq?.() || 0), sequence));
+        ctx.setLastAppliedActionId?.(Math.max(previous, sequence));
+      }
+      if (sequence > 0 && sequence < previous && action.type === "manualSnapshot2v2") return;
+      if (action.actor === ctx.getOnlineMyPlayer()) return;
     }
-    if (sequence > 0 && sequence <= previous && action.payload?.resultVersion === 1) return;
-    if (sequence > 0 && sequence < previous && action.type === "manualSnapshot2v2") return;
-    if (action.actor === ctx.getOnlineMyPlayer()) return;
 
     ctx.setApplyingRemote(true);
 
     try {
       if (action.payload?.resultVersion === 1) {
         ctx.applyOnlineBattleSnapshot(readBattleResult(action, "online2v2"), { authoritativeAction: true });
+        ctx.setOnlineActionSeq?.(Math.max(Number(ctx.getOnlineActionSeq?.() || 0), sequence));
+        ctx.setLastAppliedActionId?.(sequence);
         // Breakthrough state and result UI are restored together by the snapshot.
         const winner = action.payload.resultWinner || (action.type === "battleEnd2v2" ? action.payload.winner : null);
         if (winner === "A" || winner === "B") ctx.finishBattle(winner);

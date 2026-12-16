@@ -14,6 +14,7 @@ export function setDisplayLanguage(value) { language = value === "vi" ? "vi" : "
 export function getDisplayLanguage() { return language; }
 const normalize = s => s.trim().replace(/\s+/g, " ");
 const dictionary = new Map([
+  ["会心！ダメージ2倍", "Chí mạng! Sát thương gấp đôi"],
   [
     "機体選択",
     "Chọn Mobile Suit"

@@ -55,13 +55,19 @@ export function updateRoom(roomId, patch) {
 export async function commitRoomBattleAction(roomId, action, expectedActionId) {
   const actionRef = child(getRoomRef(roomId), "action");
   const result = await runTransaction(actionRef, current => {
+    // RTDB can initially invoke the transaction with a null local cache.
+    // Return null to allow the server to supply its real current value on retry.
+    // Never create a battle action in a missing room.
+    if (current === null) return null;
     if (!current || Number(current.actionId || 0) !== expectedActionId) return;
     return action;
   }, { applyLocally: false });
-  if (result.committed) {
+  const committedAction = result.snapshot.val();
+  const committed = result.committed && !!committedAction && committedAction.actionKey === action.actionKey;
+  if (committed) {
     updateRoom(roomId, { "meta/updatedAt": Date.now() }).catch(error => console.warn("Battle timestamp update failed", error));
   }
-  return { committed: result.committed, action: result.snapshot.val() };
+  return { committed, action: committedAction };
 }
 
 export function readRoom(roomId) {
