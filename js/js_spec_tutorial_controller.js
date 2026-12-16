@@ -1,3 +1,5 @@
+import { getDisplayLanguage } from "./js_i18n_battle.js";
+import { getGlossaryPageVi, glossaryLabelVi } from "./js_i18n_glossary.js";
 const TERM_DICTIONARY_ENABLED_KEY = "gbs_term_dictionary_enabled";
 
 function isTermDictionaryEnabled() {
@@ -147,15 +149,17 @@ export function createSpecTutorialController(ctx = {}) {
   ];
 
   let currentIndex = 0;
+  const label = text => getDisplayLanguage() === "vi" ? glossaryLabelVi(text) : text;
+  const localized = page => getDisplayLanguage() === "vi" ? getGlossaryPageVi(page.title) : null;
 
   function makeButton(id, text, className = "") {
     let btn = document.getElementById(id);
-    if (btn) return btn;
+    if (btn) { btn.textContent = label(text); return btn; }
 
     btn = document.createElement("button");
     btn.id = id;
     btn.type = "button";
-    btn.textContent = text;
+    btn.textContent = label(text);
     if (className) btn.className = className;
     btn.addEventListener("click", () => openPanel());
     return btn;
@@ -257,7 +261,10 @@ export function createSpecTutorialController(ctx = {}) {
     const page = pages[currentIndex];
 
     panel.querySelector("#specTutorialTitle").textContent =
-      `用語説明 ${currentIndex + 1}/${pages.length}`;
+      `${label("用語説明")} ${currentIndex + 1}/${pages.length}`;
+    panel.querySelector("#specTutorialCloseBtn").textContent = label("閉じる");
+    panel.querySelector("#specTutorialPrevBtn").textContent = label("前へ");
+    panel.querySelector("#specTutorialNextBtn").textContent = label("次へ");
 
     const stepList = panel.querySelector("#specTutorialStepList");
     stepList.innerHTML = "";
@@ -265,7 +272,7 @@ export function createSpecTutorialController(ctx = {}) {
     pages.forEach((p, index) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = p.title;
+      btn.textContent = localized(p)?.title || p.title;
       btn.disabled = index === currentIndex;
       btn.style.fontSize = "12px";
       btn.addEventListener("click", () => {
@@ -276,8 +283,8 @@ export function createSpecTutorialController(ctx = {}) {
     });
 
     panel.querySelector("#specTutorialBody").innerHTML = `
-      <h3 style="margin-top:0;">${page.title}</h3>
-      ${page.body}
+      <h3 style="margin-top:0;">${localized(page)?.title || page.title}</h3>
+      ${localized(page) ? `<p>${localized(page).body}</p>` : page.body}
     `;
 
     panel.querySelector("#specTutorialPrevBtn").disabled = currentIndex <= 0;
@@ -308,6 +315,11 @@ export function createSpecTutorialController(ctx = {}) {
   }
 
   window.addEventListener("gbs:termDictionarySettingChanged", updateVisibility);
+  document.addEventListener("gbs-display-language-change", () => {
+    updateVisibility();
+    const panel = document.getElementById(PANEL_ID);
+    if (panel && panel.style.display !== "none") renderPanel();
+  });
 
   ensureTitleButton();
   ensureBattleButton();

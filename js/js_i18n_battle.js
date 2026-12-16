@@ -1,3 +1,5 @@
+import { cpuUnitVi } from "./js_i18n_units_cpu.js";
+import { cpuSelectVi } from "./js_i18n_cpu_select.js";
 import { statsTextVi } from "./js_i18n_stats.js";
 import { finalUnitVi, finalNameVi } from "./js_i18n_units_final.js";
 import { advancedUnitVi, advancedNameVi } from "./js_i18n_units_advanced.js";
@@ -835,6 +837,7 @@ function displayName(text) {
   return text;
 }
 function namesInLine(text) {
+  for (const name of ["ザクⅡ(一般兵)", "グフ", "モビルジン"]) text = text.split(name).join(statsTextVi(name) || name);
   text = finalNameVi(text);
   text = advancedNameVi(text);
   text = packNameVi(text);
@@ -847,6 +850,10 @@ export function tr(value) {
   const s = normalize(value);
   if (!s) return value;
   if (dictionary.has(s)) return dictionary.get(s);
+  const cpuSelect = cpuSelectVi(value);
+  if (cpuSelect !== null) return cpuSelect;
+  const cpu = cpuUnitVi(value, tr);
+  if (cpu !== null) return cpu;
   const statsText = statsTextVi(s);
   if (statsText !== null) return statsText;
   const final = finalUnitVi(value, tr);
