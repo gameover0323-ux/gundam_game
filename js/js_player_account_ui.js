@@ -83,7 +83,6 @@ export function createPlayerAccountUi(ctx) {
       btn = document.createElement("button");
       btn.id = "playerStoryModeBtn";
       btn.type = "button";
-      btn.textContent = "ストーリーモード";
       btn.addEventListener("click", () => {
         window.gbsStartStoryMode?.();
       });
@@ -91,11 +90,15 @@ export function createPlayerAccountUi(ctx) {
       summary.insertAdjacentElement("afterend", btn);
     }
 
+    btn.textContent = tr("ストーリーモード");
     btn.style.display = "";
     return btn;
   }
 
-  document.addEventListener("gbs-display-language-change", updatePlayerCardUi);
+  document.addEventListener("gbs-display-language-change", () => {
+    updatePlayerCardUi();
+    if (document.getElementById("playerSettingsPanel")) renderSettingsPanel();
+  });
 
   function updatePlayerCardUi() {
     const summary = document.getElementById("playerCardSummary");
@@ -170,11 +173,11 @@ ${tr("称号")}：${titleText}
       btn = document.createElement("button");
       btn.id = "playerSettingsBtn";
       btn.type = "button";
-      btn.textContent = "設定";
       statsBtn.insertAdjacentElement("afterend", btn);
       btn.addEventListener("click", renderSettingsPanel);
     }
 
+    btn.textContent = tr("設定");
     btn.style.display = ctx.getPlayerProfile() ? "" : "none";
     return btn;
   }
@@ -189,11 +192,11 @@ ${tr("称号")}：${titleText}
     if (!btn) {
       btn = document.createElement("button");
       btn.id = "accountListBtn";
-      btn.textContent = "アカウントリスト";
       baseBtn.insertAdjacentElement("afterend", btn);
       btn.addEventListener("click", ctx.renderAccountListPanel);
     }
 
+    btn.textContent = tr("アカウントリスト");
     const role = ctx.getPlayerProfile()?.role;
     btn.style.display =
       role === "debug" || role === "Ciel_debugger" || role === "account_viewer"
@@ -213,7 +216,7 @@ ${tr("称号")}：${titleText}
 
     const profile = ctx.getPlayerProfile();
     if (!profile) {
-      ctx.showPopup("ログイン中のみ設定できます");
+      ctx.showPopup(tr("ログイン中のみ設定できます"));
       return;
     }
 
@@ -229,20 +232,20 @@ ${tr("称号")}：${titleText}
 
     panel.innerHTML = `
       <div style="max-width:520px;margin:0 auto;border:1px solid white;border-radius:10px;padding:14px;background:#050505;text-align:center;">
-        <h2>プレイヤー設定</h2>
+        <h2>${tr("プレイヤー設定")}</h2>
 
         <div style="border-top:1px solid #777;margin-top:12px;padding-top:12px;">
-          <h3>用語辞典</h3>
+          <h3>${tr("用語辞典")}</h3>
           <button id="termDictionaryToggleBtn" type="button"></button>
         </div>
 
         <div style="border-top:1px solid #777;margin-top:12px;padding-top:12px;">
-          <h3>パスワード変更</h3>
-          <button id="changePasswordBtn" type="button">パスワード変更</button>
+          <h3>${tr("パスワード変更")}</h3>
+          <button id="changePasswordBtn" type="button">${tr("パスワード変更")}</button>
         </div>
 
         <div style="margin-top:16px;">
-          <button id="playerSettingsCloseBtn" type="button">閉じる</button>
+          <button id="playerSettingsCloseBtn" type="button">${tr("閉じる")}</button>
         </div>
       </div>
     `;
@@ -253,8 +256,8 @@ ${tr("称号")}：${titleText}
 
     function refreshToggle() {
       toggleBtn.textContent = isTermDictionaryEnabled()
-        ? "用語辞典：ON"
-        : "用語辞典：OFF";
+        ? tr("用語辞典：ON")
+        : tr("用語辞典：OFF");
     }
 
     toggleBtn.addEventListener("click", () => {
@@ -275,37 +278,37 @@ ${tr("称号")}：${titleText}
   async function handleChangePassword() {
     const profile = ctx.getPlayerProfile();
     if (!profile) {
-      ctx.showPopup("ログイン中のみ変更できます");
+      ctx.showPopup(tr("ログイン中のみ変更できます"));
       return;
     }
 
-    const currentPassword = prompt("現在のパスワードを入力してください");
+    const currentPassword = prompt(tr("現在のパスワードを入力してください"));
     if (!currentPassword) return;
 
     if (!isHalfWidthAlnum(currentPassword.trim())) {
-      ctx.showPopup("パスワードは半角英数字のみです");
+      ctx.showPopup(tr("パスワードは半角英数字のみです"));
       return;
     }
 
     const currentHash = await sha256(currentPassword.trim());
     if (currentHash !== profile.passwordHash) {
-      ctx.showPopup("現在のパスワードが違います");
+      ctx.showPopup(tr("現在のパスワードが違います"));
       return;
     }
 
-    const nextPassword = prompt("新しいパスワードを入力してください");
+    const nextPassword = prompt(tr("新しいパスワードを入力してください"));
     if (!nextPassword) return;
 
     if (!isHalfWidthAlnum(nextPassword.trim())) {
-      ctx.showPopup("新しいパスワードは半角英数字のみです");
+      ctx.showPopup(tr("新しいパスワードは半角英数字のみです"));
       return;
     }
 
-    const confirmPassword = prompt("確認のため、新しいパスワードをもう一度入力してください");
+    const confirmPassword = prompt(tr("確認のため、新しいパスワードをもう一度入力してください"));
     if (!confirmPassword) return;
 
     if (nextPassword.trim() !== confirmPassword.trim()) {
-      ctx.showPopup("新しいパスワードが一致しません");
+      ctx.showPopup(tr("新しいパスワードが一致しません"));
       return;
     }
 
@@ -313,24 +316,24 @@ ${tr("称号")}：${titleText}
 
     const result = await saveCurrentPlayerProfile();
     if (!result.ok) {
-      ctx.showPopup("パスワード変更に失敗しました");
+      ctx.showPopup(tr("パスワード変更に失敗しました"));
       return;
     }
 
-    ctx.showPopup("パスワードを変更しました");
+    ctx.showPopup(tr("パスワードを変更しました"));
   }
 
   async function handleLogin() {
-    const id = prompt("プレイヤーIDを入力してください");
+    const id = prompt(tr("プレイヤーIDを入力してください"));
     if (!id) return;
 
-    const password = prompt("パスワードを入力してください");
+    const password = prompt(tr("パスワードを入力してください"));
     if (!password) return;
 
     const result = await ctx.loginPlayer(id.trim(), password.trim());
 
     if (!result.ok) {
-      ctx.showPopup(result.message || "ログインに失敗しました");
+      ctx.showPopup(tr(result.message || "ログインに失敗しました"));
       return;
     }
 
@@ -340,17 +343,17 @@ ${tr("称号")}：${titleText}
     refreshStoryModeButton();
     ctx.ensureRandomMatchUi();
     ctx.listenRandomMatchAnnouncementsOnceReady();
-    ctx.showPopup("ログインしました");
+    ctx.showPopup(tr("ログインしました"));
   }
 
   async function handleRegister() {
-    const id = prompt("登録するプレイヤーIDを半角英数字で入力してください");
+    const id = prompt(tr("登録するプレイヤーIDを半角英数字で入力してください"));
     if (!id) return;
 
-    const password = prompt("設定するパスワードを半角英数字で入力してください");
+    const password = prompt(tr("設定するパスワードを半角英数字で入力してください"));
     if (!password) return;
 
-    const name = prompt("プレイヤー名を入力してください") || id;
+    const name = prompt(tr("プレイヤー名を入力してください")) || id;
 
     const result = await ctx.registerPlayer({
       id: id.trim(),
@@ -359,7 +362,7 @@ ${tr("称号")}：${titleText}
     });
 
     if (!result.ok) {
-      ctx.showPopup(result.message || "登録に失敗しました");
+      ctx.showPopup(tr(result.message || "登録に失敗しました"));
       return;
     }
 
@@ -369,7 +372,7 @@ ${tr("称号")}：${titleText}
     refreshStoryModeButton();
     ctx.ensureRandomMatchUi();
     ctx.listenRandomMatchAnnouncementsOnceReady();
-    ctx.showPopup("プレイヤー登録しました");
+    ctx.showPopup(tr("プレイヤー登録しました"));
   }
 
   function handleLogout() {
@@ -380,7 +383,7 @@ ${tr("称号")}：${titleText}
     updatePlayerCardUi();
     ctx.updateDebugButtonVisibility();
     refreshStoryModeButton();
-    ctx.showPopup("ログアウトしました");
+    ctx.showPopup(tr("ログアウトしました"));
   }
 
   return {
