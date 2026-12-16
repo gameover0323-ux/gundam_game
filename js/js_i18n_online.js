@@ -1,5 +1,23 @@
 // Online display text only. Keep room IDs, profile names, messages and Firebase state unchanged.
 const labels = new Map([
+  ["4桁パスで参加","Vào phòng bằng mã 4 chữ số"],
+  ["友達から教えてもらった4桁のパスを入力してください。","Nhập mã 4 chữ số mà bạn bè đã gửi cho bạn."],
+  ["パスで参加","Vào phòng bằng mã"],
+  ["対戦形式","Chế độ đấu"],
+  ["この4桁を友達に教えてください。","Gửi mã 4 chữ số này cho bạn bè."],
+  ["パスをコピー","Sao chép mã"],
+  ["従来方式・観戦","Cách cũ / Xem trận đấu"],
+  ["残り時間","Thời gian còn lại"],
+  ["パスの有効期限が切れました。招待URLは引き続き利用できます。","Mã đã hết hạn. Bạn vẫn có thể dùng liên kết mời."],
+  ["ランダムマッチを終了してから操作してください","Hãy kết thúc ghép trận ngẫu nhiên trước."],
+  ["通信エラー。もう一度お試しください","Lỗi kết nối. Vui lòng thử lại."],
+  ["オンラインパスを発行できません。従来の招待URLをご利用ください","Không thể tạo mã phòng. Vui lòng dùng liên kết mời cũ."],
+  ["4桁のオンラインパスを入力してください","Vui lòng nhập mã phòng gồm 4 chữ số."],
+  ["少し待ってから再入力してください","Vui lòng đợi một chút rồi thử lại."],
+  ["パスが無効、期限切れ、または参加済みです","Mã không hợp lệ, đã hết hạn hoặc phòng đã có người vào."],
+  ["コピーしました","Đã sao chép."],
+  ["表示された番号を長押ししてコピーしてください","Nhấn giữ mã đang hiển thị để sao chép."],
+  ["部屋を終了できませんでした。通信状態をご確認ください","Không thể đóng phòng. Vui lòng kiểm tra kết nối."],
   [
     "オンライン対戦 β",
     "Đấu trực tuyến β"

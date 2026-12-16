@@ -1,4 +1,5 @@
 import { createStoryModeController } from "../story/story_mode_controller.js";
+import { bindOnlinePassUi } from "./js_online_pass_ui.js";
 
 export function bindMainEvents(ctx) {
   const {
@@ -41,35 +42,7 @@ const storyModeController = createStoryModeController({
 
   storyModeController.updateStartButtonVisibility();
 
-  startOnline1v1Btn?.addEventListener("click", () => {
-    ctx.setBattleMode("online1v1");
-    showScreen("onlineRoom");
-  });
-
-  startOnline2v2Btn?.addEventListener("click", () => {
-    ctx.setBattleMode("online2v2");
-    showScreen("onlineRoom");
-  });
-
-  createOnlineRoomBtn?.addEventListener("click", () => {
-    if (ctx.getBattleMode && ctx.getBattleMode() === "online2v2") {
-      online2v2RoomController.createOnline2v2Room();
-      return;
-    }
-    onlineRoomController.createOnlineRoom();
-  });
-
-  joinOnlineRoomBtn?.addEventListener("click", () => {
-    if (ctx.getBattleMode && ctx.getBattleMode() === "online2v2") {
-      online2v2RoomController.joinOnline2v2Room();
-      return;
-    }
-    onlineRoomController.joinOnlineRoom();
-  });
-
-  backFromOnlineRoomBtn?.addEventListener("click", () => {
-    showTitle();
-  });
+  bindOnlinePassUi(ctx);
 
   document.getElementById("start1v1Btn")?.addEventListener("click", () => {
     localModeController.startLocalMode("1v1");

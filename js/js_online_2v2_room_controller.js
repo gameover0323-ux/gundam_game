@@ -1,5 +1,6 @@
 import { tr } from "./js_i18n_battle.js";
 import { setOnlineRoomStatus } from "./js_online_display.js";
+import { reserveOnlinePass, claimOnlineRoomGuest, cancelWaitingOnlineRoom } from "./js_online_firebase.js";
 export function createOnline2v2RoomController(ctx) {
   let roomIdMatchActiveRoomId = null;
   let roomIdMatchUnsubscribe = null;
@@ -102,17 +103,6 @@ function isOnlineSpectator() {
       roomIdMatchActiveRoomId = roomId;
       roomIdMatchEntering = false;
 
-      ctx.setOnlineState({
-        enabled: true,
-        roomId,
-        myPlayer: "A",
-        isHost: true,
-        isSpectator: false
-      });
-
-      ctx.setOnlineSelectEntered(false);
-      ctx.setOnlineBattleStarted(false);
-
       const onlineRoomStatus = ctx.getOnlineRoomStatus();
       const onlineInviteUrl = ctx.getOnlineInviteUrl();
 
@@ -142,7 +132,25 @@ function isOnlineSpectator() {
         lastSeen: 0
       });
 
+      let reservation = null;
+      try { reservation = await reserveOnlinePass(roomId, "online2v2"); }
+      catch (error) { console.warn("Online pass unavailable; retaining legacy invite", error); }
+      if (reservation) {
+        initialRoomData.meta.onlinePass = reservation.code;
+        initialRoomData.meta.onlinePassExpiresAt = reservation.expiresAt;
+      }
       await ctx.writeRoom(roomId, initialRoomData);
+
+      ctx.setOnlineState({
+        enabled: true,
+        roomId,
+        myPlayer: "A",
+        isHost: true,
+        isSpectator: false
+      });
+
+      ctx.setOnlineSelectEntered(false);
+      ctx.setOnlineBattleStarted(false);
 
       const inviteUrl = `${location.origin}${location.pathname}?mode=online2v2&room=${roomId}`;
 
@@ -155,7 +163,7 @@ function isOnlineSpectator() {
       }
 
       roomIdMatchUnsubscribe = ctx.listenRoom(roomId, (roomData) => {
-        if (!roomData) return;
+        if (!roomData || !ctx.isOnlineEnabled() || ctx.getOnlineRoomId() !== roomId) return;
 
         const playerBJoined = roomData.players?.B?.joined;
         const status = ctx.getOnlineRoomStatus();
@@ -168,19 +176,20 @@ function isOnlineSpectator() {
           enterRoomIdMatchedRoom(roomId, "A");
         }
       });
+      return { roomId, reservation };
     } catch (error) {
       console.error(error);
       ctx.showPopup(`オンライン2on2部屋作成エラー：${error.message}`);
     }
   }
 
-  async function joinOnline2v2Room() {
+  async function joinOnline2v2Room(match = null) {
     try {
       await ctx.cleanupOldRooms();
       cleanupRoomIdMatchListener();
 
       const onlineRoomIdInput = ctx.getOnlineRoomIdInput();
-      const roomId = onlineRoomIdInput?.value.trim();
+      const roomId = match?.roomId || onlineRoomIdInput?.value.trim();
 
       if (!roomId) {
         ctx.showPopup("部屋IDを入力してください");
@@ -201,6 +210,16 @@ function isOnlineSpectator() {
         return;
       }
 
+      const profileFields = Object.fromEntries(Object.entries(getOnlineProfilePatch("B"))
+        .map(([key, value]) => [key.split("/").pop(), value]));
+      const claimed = await claimOnlineRoomGuest(roomId, "online2v2", match?.pass ?? null, {
+        unitIds: [], unitId: null, ...profileFields
+      });
+      if (!claimed) {
+        ctx.showPopup(tr("パスが無効、期限切れ、または参加済みです"));
+        return false;
+      }
+
       roomIdMatchActiveRoomId = roomId;
       roomIdMatchEntering = false;
 
@@ -215,18 +234,6 @@ function isOnlineSpectator() {
       ctx.setOnlineSelectEntered(false);
       ctx.setOnlineBattleStarted(false);
 
-      await ctx.updateRoom(roomId, {
-        "players/B/joined": true,
-        "players/B/ready": false,
-        "players/B/unitIds": [],
-        "players/B/unitId": null,
-        "players/B/left": false,
-        "players/B/lastSeen": Date.now(),
-        ...getOnlineProfilePatch("B"),
-        "meta/status": "selecting",
-        "meta/updatedAt": Date.now()
-      });
-
       const onlineRoomStatus = ctx.getOnlineRoomStatus();
 
       if (onlineRoomStatus) {
@@ -234,6 +241,7 @@ function isOnlineSpectator() {
       }
 
       enterRoomIdMatchedRoom(roomId, "B");
+      return true;
     } catch (error) {
       console.error(error);
       ctx.showPopup(`オンライン2on2部屋参加エラー：${error.message}`);
@@ -255,6 +263,8 @@ function isOnlineSpectator() {
 
     if (onlineRoomIdInput) {
       onlineRoomIdInput.value = roomId;
+      const legacy = onlineRoomIdInput.closest("details");
+      if (legacy) legacy.open = true;
     }
 
     if (onlineRoomStatus) {
@@ -385,7 +395,16 @@ function applyOnline2v2RoomData(roomData) {
     }
   }
 
+  async function cancelWaitingRoom() {
+    const roomId = ctx.getOnlineRoomId();
+    if (!ctx.isOnlineEnabled() || !roomId || ctx.getOnlineMyPlayer() !== "A") return true;
+    const cancelled = await cancelWaitingOnlineRoom(roomId, "online2v2");
+    if (cancelled) cleanupRoomIdMatchListener();
+    return cancelled;
+  }
+
   return {
+    cancelWaitingRoom,
     createOnline2v2Room,
     joinOnline2v2Room,
     bootOnline2v2FromUrl,

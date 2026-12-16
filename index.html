@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GUNDAM BATTLE SLOT</title>
 <link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/online_pass.css">
 </head>
 <body>
 
@@ -63,9 +64,10 @@
     <div class="titleMenuGrid">
       <button id="startOnline1v1Btn">オンライン1on1</button>
       <button id="startOnline2v2Btn">オンライン2on2</button>
+      <button id="startOnlinePassBtn">4桁パスで参加</button>
     </div>
     <div class="titleModeInfo">
-      遠方の友人とURLを共有して対戦するオンラインモード。
+      4桁のオンラインパスを友人に教えるだけで対戦できます。従来の招待URLも利用できます。
     </div>
   </div>
   <div class="player-card-panel">
@@ -250,18 +252,35 @@
 <div id="onlineRoom" class="screen">
   <h2>オンライン対戦 β</h2>
 
-  <button id="createOnlineRoomBtn">部屋を作る</button>
-
-  <div style="margin:12px 0;">
-    <input id="onlineRoomIdInput" placeholder="部屋IDを入力">
-<button id="joinOnlineRoomBtn">部屋に入る</button>
-  <button id="spectateOnlineRoomBtn">観戦する</button>
-  <button id="randomSpectateRoomBtn">ランダム観戦</button>
-  </div>
-
-  <div id="onlineRoomStatus">部屋未作成</div>
-
-  <div id="onlineInviteUrl" style="margin-top:12px; white-space:pre-wrap;"></div>
+  <section class="online-pass-section">
+    <h3 id="onlinePassJoinHeading">4桁パスで参加</h3>
+    <p id="onlinePassJoinHelp">友達から教えてもらった4桁のパスを入力してください。</p>
+    <input id="onlinePassInput" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" aria-labelledby="onlinePassJoinHeading">
+    <button id="joinOnlinePassBtn">パスで参加</button>
+  </section>
+  <section class="online-pass-section">
+    <h3 id="onlinePassHostHeading">部屋を作る</h3>
+    <label id="onlineHostModeLabel" for="onlineHostMode">対戦形式</label>
+    <select id="onlineHostMode"><option value="online1v1">1on1</option><option value="online2v2">2on2</option></select>
+    <button id="createOnlineRoomBtn">部屋を作る</button>
+    <div id="onlinePassCard" hidden>
+      <p id="onlinePassShareHelp">この4桁を友達に教えてください。</p>
+      <output id="onlinePassValue" aria-live="polite"></output>
+      <p id="onlinePassRemaining"></p>
+      <button id="copyOnlinePassBtn">パスをコピー</button>
+    </div>
+  </section>
+  <div id="onlineRoomStatus" role="status">部屋未作成</div>
+  <details id="onlineLegacyDetails">
+    <summary id="onlineLegacySummary">従来方式・観戦</summary>
+    <div style="margin:12px 0;">
+      <input id="onlineRoomIdInput" placeholder="部屋IDを入力">
+      <button id="joinOnlineRoomBtn">部屋に入る</button>
+      <button id="spectateOnlineRoomBtn">観戦する</button>
+      <button id="randomSpectateRoomBtn">ランダム観戦</button>
+    </div>
+    <div id="onlineInviteUrl"></div>
+  </details>
 
   <button id="backFromOnlineRoomBtn">タイトルに戻る</button>
 </div>

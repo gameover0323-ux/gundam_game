@@ -59,9 +59,10 @@ const pairs = [
     "2 đấu 2 online"
   ],
   [
-    "遠方の友人とURLを共有して対戦するオンラインモード。",
-    "Chia sẻ đường dẫn (URL) để đấu online với bạn bè ở xa."
+    "4桁のオンラインパスを友人に教えるだけで対戦できます。従来の招待URLも利用できます。",
+    "Chỉ cần gửi mã phòng 4 chữ số cho bạn bè để đấu online. Vẫn có thể dùng liên kết mời cũ."
   ],
+  ["4桁パスで参加", "Vào phòng bằng mã 4 chữ số"],
   [
     "遊び方説明",
     "Hướng dẫn chơi"
@@ -241,7 +242,10 @@ if (title && jaButton && viButton && notice) {
   fixedBattleText.push(
     ["#onlineRoom > h2", "オンライン対戦 β"], ["#createOnlineRoomBtn", "部屋を作る"],
     ["#joinOnlineRoomBtn", "部屋に入る"], ["#spectateOnlineRoomBtn", "観戦する"],
-    ["#randomSpectateRoomBtn", "ランダム観戦"], ["#backFromOnlineRoomBtn", "タイトルに戻る"]
+    ["#randomSpectateRoomBtn", "ランダム観戦"], ["#backFromOnlineRoomBtn", "タイトルに戻る"],
+    ["#onlinePassJoinHeading", "4桁パスで参加"], ["#onlinePassJoinHelp", "友達から教えてもらった4桁のパスを入力してください。"],
+    ["#joinOnlinePassBtn", "パスで参加"], ["#onlinePassHostHeading", "部屋を作る"], ["#onlineHostModeLabel", "対戦形式"],
+    ["#onlinePassShareHelp", "この4桁を友達に教えてください。"], ["#copyOnlinePassBtn", "パスをコピー"], ["#onlineLegacySummary", "従来方式・観戦"]
   );
   const apply = (language) => {
     setDisplayLanguage(language);
