@@ -17,6 +17,7 @@ import {
   onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { isLiveRandomMatchTicket } from "./js_random_match_presence.js";
+import { isOnlinePass, reservePassValue, isWaitingRoom, isPassForRoom, claimGuestValue, cancelWaitingValue } from "./js_online_pass_policy.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAycT0fkOYGT59qutLaBjxOTq9ZILNDTL4",
   authDomain: "online-gvs.firebaseapp.com",
@@ -70,6 +71,39 @@ export async function commitRoomBattleAction(roomId, action, expectedActionId) {
   return { committed, action: committedAction };
 }
 
+// Reservations are separate from internal room IDs and shared across both modes.
+export async function reserveOnlinePass(roomId, mode) {
+  const tried = new Set();
+  for (let i = 0; i < 24; i++) {
+    const code = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+    if (tried.has(code)) continue;
+    tried.add(code);
+    const result = await runTransaction(ref(db, "onlinePasses/" + code),
+      current => reservePassValue(current, roomId, mode, Date.now()), { applyLocally: false });
+    if (result.committed) return { code, expiresAt: result.snapshot.val().expiresAt };
+  }
+  return null;
+}
+export async function lookupOnlinePass(code) {
+  if (!isOnlinePass(code)) return null;
+  const reservation = (await get(ref(db, "onlinePasses/" + code))).val();
+  if (!reservation || !(Number(reservation.expiresAt) > Date.now()) ||
+      !["online1v1", "online2v2"].includes(reservation.mode) ||
+      typeof reservation.roomId !== "string" || !/^[a-z0-9]{1,6}$/.test(reservation.roomId)) return null;
+  const room = (await readRoom(reservation.roomId)).val();
+  if (!isWaitingRoom(room, reservation.mode) || !isPassForRoom(room, code, Date.now())) return null;
+  return { roomId: reservation.roomId, mode: reservation.mode, pass: code };
+}
+export async function claimOnlineRoomGuest(roomId, mode, pass, guest) {
+  const result = await runTransaction(getRoomRef(roomId),
+    current => claimGuestValue(current, mode, pass, guest, Date.now()), { applyLocally: false });
+  return result.committed && result.snapshot.val()?.players?.B?.joined === true;
+}
+export async function cancelWaitingOnlineRoom(roomId, mode) {
+  const result = await runTransaction(getRoomRef(roomId),
+    current => cancelWaitingValue(current, mode, Date.now()), { applyLocally: false });
+  return result.committed && (result.snapshot.val() == null || result.snapshot.val()?.meta?.status === "cancelled");
+}
 export function readRoom(roomId) {
   return get(getRoomRef(roomId));
 }

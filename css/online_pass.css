@@ -1,0 +1,12 @@
+#onlineRoom .online-pass-section { border:1px solid #6c94b5; border-radius:8px; padding:12px; margin:12px auto; max-width:440px; }
+#onlineRoom .online-pass-section p { margin:8px 0; }
+#onlineRoom #onlinePassInput, #onlineRoom #onlinePassValue { font:700 32px/1.4 monospace; letter-spacing:.22em; text-align:center; }
+#onlineRoom #onlinePassInput { width:8ch; max-width:100%; box-sizing:border-box; }
+#onlineRoom #onlinePassValue { display:block; color:#8fd7ff; user-select:all; }
+#onlineRoom #onlinePassCard { border:1px solid #8fd7ff; margin-top:12px; padding:10px; }
+#onlineRoom #onlinePassCard[hidden] { display:none; }
+#onlineRoom .online-pass-section button { min-height:40px; font-size:14px; }
+#onlineRoom #onlineHostMode { font-size:16px; margin:8px; }
+#onlineRoom #onlineLegacyDetails { margin:16px auto; max-width:500px; border:1px solid #777; border-radius:6px; padding:8px; }
+#onlineRoom #onlineLegacySummary { cursor:pointer; }
+#onlineRoom #onlineInviteUrl { white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; }
